@@ -46,23 +46,26 @@ async function getLivePlatformKnowledge(): Promise<{
   try {
     const { data: lpData } = await supabaseAdmin
       .from('learning_products')
-      .select('id, title, slug, price, status, metadata')
+      .select('id, title, slug, price, status, description')
       .eq('status', 'PUBLISHED')
       .limit(25);
 
     if (lpData && lpData.length > 0) {
       courses = lpData.map((item: any) => {
-        let meta: any = {};
-        try {
-          meta = typeof item.metadata === 'string' ? JSON.parse(item.metadata || '{}') : (item.metadata || {});
-        } catch {
-          meta = {};
+        let desc = '';
+        if (typeof item.description === 'string') {
+          try {
+            const parsed = JSON.parse(item.description);
+            desc = parsed.short_description || parsed.full_description || '';
+          } catch {
+            desc = item.description;
+          }
         }
         return {
           title: item.title,
           price: Number(item.price) || 3000,
           slug: item.slug || 'ai-automation-with-n8n',
-          description: meta.short_description || meta.full_description || 'Hands-on practical tech training with verified certification.',
+          description: desc || 'Hands-on practical tech training with verified certification.',
         };
       });
     }
