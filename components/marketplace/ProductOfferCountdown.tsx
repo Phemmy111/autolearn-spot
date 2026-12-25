@@ -72,7 +72,8 @@ export function ProductOfferCountdown({
 
   if (variant === 'banner') {
     return (
-      <div className="mb-6 rounded-2xl border border-rose-500/30 bg-gradient-to-r from-rose-500/15 via-amber-500/10 to-orange-500/15 px-4 py-3 sm:px-6 sm:py-3.5 shadow-sm">
+      <div className="sticky top-16 z-40 -mx-4 px-4 sm:mx-0 sm:px-0 mb-6">
+        <div className="sm:rounded-2xl border-y sm:border border-rose-500/30 bg-background/95 backdrop-blur-md bg-gradient-to-r from-rose-500/15 via-amber-500/10 to-orange-500/15 px-4 py-2.5 sm:px-6 sm:py-3 shadow-md">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center justify-between sm:justify-start gap-2.5">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-600 text-white text-xs font-extrabold uppercase tracking-wider shadow-sm">
@@ -100,6 +101,7 @@ export function ProductOfferCountdown({
               </div>
             ))}
           </div>
+        </div>
         </div>
       </div>
     );
