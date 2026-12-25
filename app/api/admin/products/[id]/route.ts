@@ -82,11 +82,33 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
     const student_commission_amount = studentCommSetting?.value ? Number(studentCommSetting.value) : 1500;
 
+    // Fetch course-specific offer & countdown
+    const { data: offerSetting } = await supabaseAdmin
+      .from('site_settings')
+      .select('value')
+      .eq('key', `course_offer:${id}`)
+      .maybeSingle();
+
+    let offer = { enabled: false, label: '', ends_at: null as string | null };
+    if (offerSetting?.value) {
+      try {
+        const parsed = typeof offerSetting.value === 'string' ? JSON.parse(offerSetting.value) : offerSetting.value;
+        offer = {
+          enabled: Boolean(parsed?.enabled),
+          label: typeof parsed?.label === 'string' ? parsed.label : '',
+          ends_at: typeof parsed?.ends_at === 'string' ? parsed.ends_at : null,
+        };
+      } catch {
+        // ignore invalid json
+      }
+    }
+
     return NextResponse.json({ 
       success: true, 
       product: { 
         ...product, 
         student_commission_amount,
+        offer,
         author, 
         skill, 
         category: categoryName ? { name: categoryName } : null 
@@ -102,7 +124,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     await requireAdmin();
     const { id } = await params;
     const body = await request.json();
-    const { status, feedback, affiliate_commission_rate, affiliate_enabled, student_commission_amount } = body;
+    const { status, feedback, affiliate_commission_rate, affiliate_enabled, student_commission_amount, offer } = body;
 
     const updates: any = { updated_at: new Date().toISOString() };
     if (status) {
@@ -146,6 +168,25 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
             updated_at: new Date().toISOString()
           }, { onConflict: 'key' });
       }
+    }
+
+    // Save course offer & countdown in site_settings
+    if (offer !== undefined && typeof offer === 'object' && offer !== null) {
+      const normalizedOffer = {
+        enabled: Boolean(offer.enabled),
+        label: typeof offer.label === 'string' ? offer.label.trim().slice(0, 60) : '',
+        ends_at: offer.ends_at ? new Date(offer.ends_at).toISOString() : null,
+      };
+      if (offer.ends_at && Number.isNaN(Date.parse(offer.ends_at))) {
+        return NextResponse.json({ error: 'Invalid offer end date/time' }, { status: 400 });
+      }
+      await supabaseAdmin
+        .from('site_settings')
+        .upsert({
+          key: `course_offer:${id}`,
+          value: JSON.stringify(normalizedOffer),
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'key' });
     }
 
     // Get author details for notification

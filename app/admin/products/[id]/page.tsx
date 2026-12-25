@@ -24,6 +24,21 @@ export default function AdminProductReviewPage({ params }: { params: Promise<{ i
   const [savingCommissions, setSavingCommissions] = useState(false);
   const [commissionSaved, setCommissionSaved] = useState(false);
 
+  // Offer & countdown settings
+  const [offerEnabled, setOfferEnabled] = useState<boolean>(false);
+  const [offerLabel, setOfferLabel] = useState<string>('');
+  const [offerEndsAt, setOfferEndsAt] = useState<string>('');
+  const [savingOffer, setSavingOffer] = useState(false);
+  const [offerSaved, setOfferSaved] = useState(false);
+
+  const toDateTimeLocal = (iso: string | null | undefined) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
   useEffect(() => {
     fetchProduct();
   }, [id]);
@@ -36,10 +51,44 @@ export default function AdminProductReviewPage({ params }: { params: Promise<{ i
       setProduct(data.product);
       setAdminAffiliateRate(data.product.affiliate_commission_rate ?? 20);
       setAdminStudentComm(data.product.student_commission_amount ?? 1500);
+      setOfferEnabled(Boolean(data.product.offer?.enabled));
+      setOfferLabel(data.product.offer?.label || '');
+      setOfferEndsAt(toDateTimeLocal(data.product.offer?.ends_at));
     } catch (err: any) {
       setError(err.message || 'Failed to fetch product');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSaveOffer = async () => {
+    if (offerEnabled && (!offerLabel.trim() || !offerEndsAt)) {
+      alert('Please enter an offer label and countdown end date/time.');
+      return;
+    }
+    setSavingOffer(true);
+    setOfferSaved(false);
+    try {
+      const res = await fetch(`/api/admin/products/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          offer: {
+            enabled: offerEnabled,
+            label: offerLabel.trim(),
+            ends_at: offerEndsAt ? new Date(offerEndsAt).toISOString() : null,
+          }
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      setOfferSaved(true);
+      setTimeout(() => setOfferSaved(false), 3000);
+      alert('Offer & countdown settings updated successfully');
+    } catch (err: any) {
+      alert(err.message || 'Error updating offer settings');
+    } finally {
+      setSavingOffer(false);
     }
   };
 
@@ -303,6 +352,79 @@ export default function AdminProductReviewPage({ params }: { params: Promise<{ i
                   className="w-full bg-brand-primary text-white text-xs font-bold py-2.5 rounded-lg hover:bg-brand-primary-hover transition-colors disabled:opacity-50"
                 >
                   {savingCommissions ? 'Saving...' : commissionSaved ? '✓ Saved!' : 'Save Commission Rates'}
+                </button>
+              </div>
+            </div>
+
+            {/* Offer & Countdown Settings Card */}
+            <div className="bg-brand-bg border border-brand-border rounded-xl p-6 space-y-4">
+              <h2 className="text-lg font-bold text-brand-text border-b border-brand-border pb-2 flex items-center justify-between">
+                <span>Offer & Countdown</span>
+                <span className={`text-xs font-semibold px-2 py-0.5 rounded ${offerEnabled ? 'bg-rose-100 text-rose-700' : 'bg-gray-100 text-gray-600'}`}>
+                  {offerEnabled ? 'Active' : 'Off'}
+                </span>
+              </h2>
+
+              <div className="space-y-4">
+                <label className="flex items-center justify-between gap-3 cursor-pointer">
+                  <span className="text-sm font-medium text-brand-text">Show offer banner on product page</span>
+                  <input
+                    type="checkbox"
+                    checked={offerEnabled}
+                    onChange={(e) => setOfferEnabled(e.target.checked)}
+                    className="h-4 w-4 accent-rose-600 rounded"
+                  />
+                </label>
+
+                <div>
+                  <label className="block text-xs font-semibold text-brand-text/70 uppercase tracking-wider mb-1">
+                    Offer Name
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={60}
+                    placeholder="e.g. December Promo"
+                    value={offerLabel}
+                    onChange={(e) => setOfferLabel(e.target.value)}
+                    className="w-full bg-[var(--card)] border border-brand-border rounded-lg px-3 py-2 text-sm font-medium text-brand-text focus:outline-none focus:border-rose-500"
+                  />
+                  <div className="flex flex-wrap gap-1.5 mt-2">
+                    {['December Promo', 'Hot Sales', 'Xmas Promo', 'Flash Sale'].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => {
+                          setOfferLabel(preset);
+                          setOfferEnabled(true);
+                        }}
+                        className="text-[11px] font-semibold px-2 py-1 rounded-md bg-[var(--card)] border border-brand-border hover:border-rose-400 hover:text-rose-600 text-brand-text/80 transition-colors"
+                      >
+                        {preset}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-brand-text/70 uppercase tracking-wider mb-1">
+                    Countdown Ends At
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={offerEndsAt}
+                    onChange={(e) => setOfferEndsAt(e.target.value)}
+                    className="w-full bg-[var(--card)] border border-brand-border rounded-lg px-3 py-2 text-sm font-medium text-brand-text focus:outline-none focus:border-rose-500"
+                  />
+                  <p className="text-xs text-brand-text/50 mt-1">Banner hides automatically when the timer hits zero.</p>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={savingOffer}
+                  onClick={handleSaveOffer}
+                  className="w-full bg-rose-600 text-white text-xs font-bold py-2.5 rounded-lg hover:bg-rose-700 transition-colors disabled:opacity-50"
+                >
+                  {savingOffer ? 'Saving...' : offerSaved ? '✓ Saved!' : 'Save Offer & Countdown'}
                 </button>
               </div>
             </div>

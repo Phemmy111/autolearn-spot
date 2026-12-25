@@ -19,6 +19,7 @@ import { ReviewService } from '@/lib/review-service';
 import { getPublicSettings } from '@/lib/public-settings';
 import CurriculumWithPreview from '@/components/public/CurriculumWithPreview';
 import { LiveEnrollmentNotification } from '@/components/marketplace/LiveEnrollmentNotification';
+import { ProductOfferCountdown, type ProductOfferConfig } from '@/components/marketplace/ProductOfferCountdown';
 
 interface PageParams {
   params: Promise<{ id: string }>;
@@ -178,6 +179,28 @@ export default async function LearningProductPage({ params }: PageParams) {
     ? Number((courseReviews.reduce((sum, r) => sum + (Number(r.rating) || 5), 0) / reviewCount).toFixed(1))
     : 5.0;
   const totalEnrolled = enrollmentsCount || 0;
+
+  // Fetch course-specific offer & countdown
+  let offerConfig: ProductOfferConfig | null = null;
+  try {
+    const { data: offerSetting } = await supabaseAdmin
+      .from('site_settings')
+      .select('value')
+      .eq('key', `course_offer:${id}`)
+      .maybeSingle();
+    if (offerSetting?.value) {
+      const parsed = typeof offerSetting.value === 'string'
+        ? JSON.parse(offerSetting.value)
+        : offerSetting.value;
+      offerConfig = {
+        enabled: Boolean(parsed?.enabled),
+        label: typeof parsed?.label === 'string' ? parsed.label : '',
+        ends_at: typeof parsed?.ends_at === 'string' ? parsed.ends_at : null,
+      };
+    }
+  } catch {
+    // ignore offer load errors
+  }
 
   const formattedPrice = new Intl.NumberFormat('en-NG', {
     style: 'currency',
@@ -394,6 +417,7 @@ export default async function LearningProductPage({ params }: PageParams) {
           {/* Sticky Sidebar */}
           <div className="lg:col-span-4 relative">
             <div className="sticky top-32 bg-card border border-border rounded-3xl p-6 shadow-xl shadow-black/5 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-300 fill-mode-both">
+              <ProductOfferCountdown offer={offerConfig} />
               <div className="mb-6">
                 <div className="text-4xl font-extrabold text-foreground tracking-tight mb-2">
                   {formattedPrice}
