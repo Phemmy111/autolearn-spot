@@ -584,6 +584,23 @@ export class ProviderManager {
             continue
           }
           
+          // Special handling for auth / invalid key errors - skip provider and continue fallback
+          if (
+            providerError.type === 'auth_error' ||
+            providerError.statusCode === 401 ||
+            providerError.statusCode === 403
+          ) {
+            console.log('[FALLBACK] Auth/key error detected - skipping provider and continuing fallback:', provider.id)
+            exhaustedProviders.add(provider.id)
+            await this.updateProviderHealth(provider.id, {
+              healthStatus: 'unavailable',
+              healthError: providerError.message,
+              consecutiveFailureCount: 3,
+            })
+            // Continue to next provider in the chain (e.g. Gemini)
+            continue
+          }
+
           console.log('[FALLBACK] Non-retryable error - stopping fallback chain:', providerError.type)
           await this.updateProviderHealth(provider.id, {
             healthStatus: 'unavailable',

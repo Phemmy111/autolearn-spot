@@ -313,43 +313,56 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 5. ATTEMPT 3: Direct failover to Google Gemini if configured
-    if (!generatedReply && process.env.GEMINI_API_KEY) {
+    // 5. ATTEMPT 3: Direct failover to Google Gemini from alex_provider_config or env
+    if (!generatedReply) {
       try {
-        const geminiRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [
-                {
-                  role: 'user',
-                  parts: [
-                    {
-                      text: `${knowledgeText}\n\nUser Question: ${trimmed}\nKeep answer strictly to 2-3 short sentences:`,
-                    },
-                  ],
-                },
-              ],
-              generationConfig: {
-                temperature: 0.6,
-                maxOutputTokens: 250,
-              },
-            }),
-          }
-        );
+        const { data: geminiRow } = await supabaseAdmin
+          .from('alex_provider_config')
+          .select('*')
+          .ilike('provider_name', '%gemini%')
+          .maybeSingle();
 
-        if (geminiRes.ok) {
-          const geminiJson = await geminiRes.json();
-          const cand = geminiJson.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (cand) {
-            generatedReply = cand.trim();
-            modelUsed = 'gemini-2.0-flash';
+        const geminiKey = (geminiRow ? decryptKey(geminiRow.api_key_encrypted) : '') || process.env.GEMINI_API_KEY;
+        const geminiModel = geminiRow?.current_model || 'gemini-2.0-flash';
+
+        if (geminiKey) {
+          const geminiRes = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=${geminiKey}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [
+                  {
+                    role: 'user',
+                    parts: [
+                      {
+                        text: `${knowledgeText}\n\nUser Question: ${trimmed}\nKeep answer strictly to 2-3 short sentences:`,
+                      },
+                    ],
+                  },
+                ],
+                generationConfig: {
+                  temperature: 0.6,
+                  maxOutputTokens: 250,
+                },
+              }),
+            }
+          );
+
+          if (geminiRes.ok) {
+            const geminiJson = await geminiRes.json();
+            const cand = geminiJson.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (cand) {
+              generatedReply = cand.trim();
+              modelUsed = geminiModel;
+            }
+          } else {
+            const errText = await geminiRes.text().catch(() => '');
+            console.warn(`[ALEX Concierge] Gemini fallback returned ${geminiRes.status}:`, errText.slice(0, 300));
           }
         } else {
-          const errText = await geminiRes.text().catch(() => '');
-          console.warn(`[ALEX Concierge] Gemini fallback returned ${geminiRes.status}:`, errText.slice(0, 300));
+          console.warn('[ALEX Concierge] Gemini fallback skipped: no valid API key found');
         }
       } catch (geminiErr) {
         console.warn('[ALEX Concierge] Gemini fallback failed:', geminiErr);
