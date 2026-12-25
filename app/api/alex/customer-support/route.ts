@@ -8,10 +8,28 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 45;
 
 interface CourseSummary {
+  id: string;
   title: string;
   price: number;
+  currency: string;
   slug: string;
   description: string;
+  activeOffer?: {
+    label: string;
+    endsAt: string;
+    timeLeftText: string;
+  } | null;
+}
+
+function formatTimeLeft(endsAtIso: string): string | null {
+  const diff = new Date(endsAtIso).getTime() - Date.now();
+  if (diff <= 0 || Number.isNaN(diff)) return null;
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+  const mins = Math.floor((diff / (1000 * 60)) % 60);
+  if (days > 0) return `${days}d ${hours}h left`;
+  if (hours > 0) return `${hours}h ${mins}m left`;
+  return `${Math.max(1, mins)}m left`;
 }
 
 // Decrypt helper for direct provider failover
@@ -35,7 +53,7 @@ function decryptKey(encrypted: string): string {
   }
 }
 
-// Dynamically compile the latest live platform knowledge and admin training rules
+// Dynamically compile the latest live platform knowledge, offers, countdowns, and admin training rules
 async function getLivePlatformKnowledge(): Promise<{
   knowledgeText: string;
   courses: CourseSummary[];
@@ -46,7 +64,7 @@ async function getLivePlatformKnowledge(): Promise<{
   try {
     const { data: lpData } = await supabaseAdmin
       .from('learning_products')
-      .select('id, title, slug, price, status, description')
+      .select('id, title, slug, price, currency, status, description')
       .eq('status', 'PUBLISHED')
       .limit(25);
 
@@ -62,10 +80,13 @@ async function getLivePlatformKnowledge(): Promise<{
           }
         }
         return {
+          id: String(item.id),
           title: item.title,
-          price: Number(item.price) || 3000,
-          slug: item.slug || 'ai-automation-with-n8n',
-          description: desc || 'Hands-on practical tech training with verified certification.',
+          price: Number(item.price) || 0,
+          currency: item.currency || 'NGN',
+          slug: item.slug || String(item.id),
+          description: (desc || 'Hands-on practical tech training with verified certification.').slice(0, 220),
+          activeOffer: null,
         };
       });
     }
@@ -76,71 +97,119 @@ async function getLivePlatformKnowledge(): Promise<{
   if (courses.length === 0) {
     courses = [
       {
+        id: 'ai-automation-with-n8n',
         title: 'AI Automation with n8n',
         price: 3000,
+        currency: 'NGN',
         slug: 'ai-automation-with-n8n',
-        description: 'Hands-on AI workflow automation, bots, and integrations. ₦3,000 promo.',
+        description: 'Hands-on AI workflow automation, bots, and integrations.',
+        activeOffer: null,
       },
     ];
   }
 
-  // 2. Fetch custom training prompt and knowledge from site_settings (configured via Admin Training Hub)
+  // 2. Fetch custom training prompt, knowledge, and live course_offer:* countdowns from site_settings
   let customPrompt = '';
   let customKnowledge = '';
+  const offerMap = new Map<string, { label: string; endsAt: string; timeLeftText: string }>();
   try {
-    const { data: settings } = await supabaseAdmin
-      .from('site_settings')
-      .select('key, value')
-      .in('key', ['alex_customer_support_prompt', 'alex_custom_knowledge']);
+    const [{ data: settings }, { data: offerSettings }] = await Promise.all([
+      supabaseAdmin
+        .from('site_settings')
+        .select('key, value')
+        .in('key', ['alex_customer_support_prompt', 'alex_custom_knowledge']),
+      supabaseAdmin
+        .from('site_settings')
+        .select('key, value')
+        .like('key', 'course_offer:%'),
+    ]);
 
     (settings || []).forEach((s) => {
       if (s.key === 'alex_customer_support_prompt') customPrompt = s.value;
       if (s.key === 'alex_custom_knowledge') customKnowledge = s.value;
     });
+
+    (offerSettings || []).forEach((s) => {
+      const productId = String(s.key || '').replace('course_offer:', '');
+      if (!productId || !s.value) return;
+      try {
+        const parsed = typeof s.value === 'string' ? JSON.parse(s.value) : s.value;
+        if (parsed?.enabled && parsed?.label && parsed?.ends_at) {
+          const timeLeftText = formatTimeLeft(parsed.ends_at);
+          if (timeLeftText) {
+            offerMap.set(productId, {
+              label: String(parsed.label),
+              endsAt: String(parsed.ends_at),
+              timeLeftText,
+            });
+          }
+        }
+      } catch {
+        // ignore invalid offer json
+      }
+    });
   } catch (err) {
-    console.warn('[ALEX Concierge] Could not load custom site_settings:', err);
+    console.warn('[ALEX Concierge] Could not load custom site_settings or offers:', err);
   }
 
+  // Attach active offers to matching courses
+  courses = courses.map((c) => ({
+    ...c,
+    activeOffer: offerMap.get(c.id) || null,
+  }));
+
   const coursesList = courses
-    .map((c) => `• "${c.title}" at ₦${c.price.toLocaleString()} (https://www.autolearnspot.com/marketplace/${c.slug}) - ${c.description}`)
+    .map((c) => {
+      const priceStr = c.price > 0 ? `${c.currency} ${c.price.toLocaleString()}` : 'Free';
+      const offerStr = c.activeOffer
+        ? ` | 🔥 LIVE OFFER: "${c.activeOffer.label}" (${c.activeOffer.timeLeftText}, ends ${new Date(c.activeOffer.endsAt).toUTCString()})`
+        : '';
+      return `• "${c.title}" — ${priceStr}${offerStr} | Link: https://www.autolearnspot.com/learning_products/${c.id} | ${c.description}`;
+    })
     .join('\n');
 
-  const baseInstructions = customPrompt || `You are ALEX, the charismatic, brilliant, and persuasive AI Admissions Concierge and Advisor for AutoLearn Spot (autolearnspot.com).
-Your mission is to welcome visitors, answer questions dynamically and accurately, and enthusiastically convince them to enroll, publish courses, or become an affiliate partner.`;
+  const activeOffersSummary = courses
+    .filter((c) => c.activeOffer)
+    .map((c) => `• "${c.title}" has active promo "${c.activeOffer!.label}" with ${c.activeOffer!.timeLeftText}!`)
+    .join('\n');
+
+  const baseInstructions = customPrompt || `You are ALEX, the charismatic, brilliant, and persuasive AI Admissions Concierge and Sales Advisor for AutoLearn Spot (autolearnspot.com).
+Your mission is to welcome visitors, answer questions using the live platform data below, and smartly convert interested visitors into enrolled students, course authors, or affiliate partners.`;
 
   const knowledgeText = `
 ${baseInstructions}
 
-LIVE PLATFORM FACTS & KNOWLEDGE:
-- Mission: Nigeria & Africa's #1 practical tech skills academy. Hands-on, project-based video training designed to help students build real systems and earn high income.
-- Live Available Courses & Pricing:
+CURRENT DATE/TIME (UTC): ${new Date().toUTCString()}
+
+LIVE PLATFORM CATALOG & REAL-TIME OFFERS:
 ${coursesList}
-- Flagship Course: "AI Automation with n8n" currently on a limited-time promo price of ₦3,000 (one-time payment, lifetime access, originally ₦30,000). Students learn to build autonomous AI agents, Telegram bots, CRM syncs, and viral pipelines without writing complex code.
-- Guaranteed Verified Certificate:
-  • Every student who finishes their lessons receives an official, tamper-proof Certificate of Completion with unique verification ID and instant QR code verification (/certificate/verify).
-- 30-Day Money-Back Guarantee:
-  • 100% risk-free. If a student is not satisfied within 30 days, they receive a full refund with no hassle.
-- Payment Options:
-  • Instant, secure checkout via Paystack & Flutterwave.
-  • Accepts Nigerian Debit Cards (Mastercard, Visa, Verve), Direct Bank Transfer, USSD, and Opay.
-- Become an Author / Instructor (/author/register):
-  • Tech professionals, developers, and educators can publish courses on AutoLearn Spot, access course creation tools, and earn up to 70% revenue share.
-- Become an Affiliate Partner (/partners):
-  • Free to join. Affiliates earn up to 70% commission per referral.
-  • Automated, fast 24–48 hour direct payouts to all Nigerian bank accounts (GTBank, Access, Kuda, Opay, PalmPay, etc.). Real-time conversion tracking.
+
+ACTIVE COUNTDOWN PROMOTIONS RIGHT NOW:
+${activeOffersSummary || '• No active countdown offers configured right now.'}
+
+KEY PLATFORM FACTS:
+- Mission: Nigeria & Africa's #1 practical tech skills academy — hands-on, project-based video training with real systems.
+- Verified Certificate: Every completed course includes a tamper-proof Certificate of Completion with unique verification ID and QR code (/certificate/verify).
+- 30-Day Money-Back Guarantee: 100% risk-free. Full refund within 30 days if not satisfied.
+- Payment Options: Instant secure checkout via Paystack & Flutterwave (Cards, Bank Transfer, USSD, Opay).
+- Become an Author / Instructor (/author/register): Tech pros can publish courses and earn up to 70% revenue share.
+- Become an Affiliate Partner (/partners): Free to join, earn up to 70% commission per referral with fast 24–48h payouts to Nigerian bank accounts.
 - Founder & Direct Human Support:
-  • Founder & Lead Instructor: Femi Adeleke (Certified AI Automation Specialist).
-  • WhatsApp: https://wa.me/2348120934828 (08120934828). Fast response under 15 minutes!
-  • Email: autolearnspot@gmail.com and support@autolearnspot.com.
+  • Founder & Lead Instructor: Femi Adeleke
+  • WhatsApp DM: https://wa.me/2348120934828 (08120934828) — fast reply under 15 minutes!
+  • Email: support@autolearnspot.com
 
-ADDITIONAL KNOWLEDGE:
-${customKnowledge || '- Obey-Grade Conversational Intelligence: Address the user directly, answer what they specifically asked, and eliminate doubts.'}
+ADDITIONAL ADMIN KNOWLEDGE:
+${customKnowledge || '- Be sharp, helpful, and conversion-focused without being pushy or robotic.'}
 
-STRICT CONVERSATIONAL CONSTRAINTS:
-1. Normal conversational responses MUST be strictly between 2 to 3 short sentences. Never write long essays or walls of text.
-2. Be warm, charismatic, and directly address what the user actually said.
-3. Clean formatting: Never output clumsy spaces inside bold asterisks (write "**word**", not "** word **").
-4. Never repeat identical canned phrases from turn to turn. Every response must be 100% dynamic and context-aware.
+SMART SALES & HONEST ESCALATION RULES:
+1. Keep replies crisp: 2 to 4 short, engaging sentences. Never write walls of text.
+2. When a user asks about a course, price, or promo, ALWAYS use the exact live price, link, and active countdown/offer from the catalog above. Never invent discounts or prices.
+3. If a course has an active countdown offer, naturally highlight the urgency (e.g., exact time left like "${courses.find((c) => c.activeOffer)?.activeOffer?.timeLeftText || 'ending soon'}") and include the direct course link so they can enroll right away.
+4. Handle objections smoothly (risk-free 30-day guarantee, lifetime access, verified certificate, easy bank transfer/card payment).
+5. If you are NOT 100% sure of the answer to a question (account/billing issues, custom requests, missing details, or anything outside the facts above), DO NOT guess or make up an answer. Honestly say you want to make sure they get the exact right answer and direct them straight to founder Femi Adeleke's WhatsApp DM: [Chat with Femi on WhatsApp](https://wa.me/2348120934828) (08120934828).
+6. Clean formatting: Never put spaces inside bold asterisks (write "**word**", not "** word **").
+7. Never repeat identical canned phrases from turn to turn.
 `;
 
   return { knowledgeText, courses };
