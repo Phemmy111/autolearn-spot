@@ -271,6 +271,7 @@ export default async function LearningProductPage({ params }: PageParams) {
       </div>
 
       <div className="container mx-auto px-4 py-8 md:py-12">
+        <ProductOfferCountdown offer={offerConfig} variant="banner" />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
           
           {/* Main Content Area */}
@@ -417,7 +418,6 @@ export default async function LearningProductPage({ params }: PageParams) {
           {/* Sticky Sidebar */}
           <div className="lg:col-span-4 relative">
             <div className="sticky top-32 bg-card border border-border rounded-3xl p-6 shadow-xl shadow-black/5 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-300 fill-mode-both">
-              <ProductOfferCountdown offer={offerConfig} />
               <div className="mb-6">
                 <div className="text-4xl font-extrabold text-foreground tracking-tight mb-2">
                   {formattedPrice}

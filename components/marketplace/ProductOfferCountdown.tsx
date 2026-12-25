@@ -32,7 +32,13 @@ function pad(n: number): string {
   return String(n).padStart(2, '0');
 }
 
-export function ProductOfferCountdown({ offer }: { offer: ProductOfferConfig | null }) {
+export function ProductOfferCountdown({
+  offer,
+  variant = 'banner',
+}: {
+  offer: ProductOfferConfig | null;
+  variant?: 'banner' | 'sidebar';
+}) {
   const [timeLeft, setTimeLeft] = useState<TimeLeft | null>(() => {
     if (!offer?.enabled || !offer.ends_at) return null;
     return calculateTimeLeft(offer.ends_at);
@@ -63,6 +69,41 @@ export function ProductOfferCountdown({ offer }: { offer: ProductOfferConfig | n
     { label: 'Min', value: pad(timeLeft.minutes) },
     { label: 'Sec', value: pad(timeLeft.seconds) },
   ];
+
+  if (variant === 'banner') {
+    return (
+      <div className="mb-6 rounded-2xl border border-rose-500/30 bg-gradient-to-r from-rose-500/15 via-amber-500/10 to-orange-500/15 px-4 py-3 sm:px-6 sm:py-3.5 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center justify-between sm:justify-start gap-2.5">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-600 text-white text-xs font-extrabold uppercase tracking-wider shadow-sm">
+              <Flame className="w-3.5 h-3.5 fill-current" />
+              <span>{offer.label}</span>
+            </div>
+            <div className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 dark:text-rose-400">
+              <Clock className="w-3.5 h-3.5" />
+              <span>Ends soon</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-4 gap-2 sm:flex sm:items-center sm:gap-2.5 text-center">
+            {units.map((unit) => (
+              <div
+                key={unit.label}
+                className="rounded-lg bg-background/90 dark:bg-black/50 border border-rose-500/20 px-2.5 py-1.5 sm:min-w-[54px]"
+              >
+                <div className="text-base sm:text-lg font-extrabold font-mono text-foreground leading-none tabular-nums">
+                  {unit.value}
+                </div>
+                <div className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground mt-0.5">
+                  {unit.label}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mb-5 rounded-2xl border border-rose-500/30 bg-gradient-to-br from-rose-500/10 via-amber-500/10 to-orange-500/10 p-4">
