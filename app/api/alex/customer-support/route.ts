@@ -47,7 +47,7 @@ async function getLivePlatformKnowledge(): Promise<{
     const { data: lpData } = await supabaseAdmin
       .from('learning_products')
       .select('id, title, slug, price, status, metadata')
-      .eq('status', 'published')
+      .eq('status', 'PUBLISHED')
       .limit(25);
 
     if (lpData && lpData.length > 0) {
@@ -267,38 +267,43 @@ export async function POST(request: NextRequest) {
       console.warn('[ALEX Concierge] ProviderManager attempt failed, falling back to direct provider:', pmErr);
     }
 
-    // 4. ATTEMPT 2: Direct failover to Groq with decrypted key from alex_provider_config
+    // 4. ATTEMPT 2: Direct failover to Groq with decrypted key from alex_provider_config or env
     if (!generatedReply) {
       try {
         const { data: groqRow } = await supabaseAdmin
           .from('alex_provider_config')
           .select('*')
-          .eq('provider_name', 'Groq')
-          .single();
+          .ilike('provider_name', 'groq')
+          .maybeSingle();
 
-        if (groqRow) {
-          const key = decryptKey(groqRow.api_key_encrypted) || process.env.GROQ_API_KEY;
-          if (key) {
-            const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-              method: 'POST',
-              headers: {
-                Authorization: `Bearer ${key}`,
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({
-                model: groqRow.current_model || 'openai/gpt-oss-120b',
-                messages: aiMessages,
-                temperature: 0.6,
-                max_tokens: 280,
-              }),
-            });
+        const key = (groqRow ? decryptKey(groqRow.api_key_encrypted) : '') || process.env.GROQ_API_KEY;
+        const model = groqRow?.current_model || 'openai/gpt-oss-120b';
 
-            if (groqRes.ok) {
-              const groqJson = await groqRes.json();
-              generatedReply = groqJson.choices?.[0]?.message?.content?.trim() || '';
-              modelUsed = groqRow.current_model || 'groq';
-            }
+        if (key) {
+          const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${key}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              model,
+              messages: aiMessages,
+              temperature: 0.6,
+              max_tokens: 280,
+            }),
+          });
+
+          if (groqRes.ok) {
+            const groqJson = await groqRes.json();
+            generatedReply = groqJson.choices?.[0]?.message?.content?.trim() || '';
+            modelUsed = model;
+          } else {
+            const errText = await groqRes.text().catch(() => '');
+            console.warn(`[ALEX Concierge] Direct Groq returned ${groqRes.status}:`, errText.slice(0, 300));
           }
+        } else {
+          console.warn('[ALEX Concierge] Direct Groq skipped: no valid API key found');
         }
       } catch (directGroqErr) {
         console.warn('[ALEX Concierge] Direct Groq attempt failed:', directGroqErr);
@@ -339,6 +344,9 @@ export async function POST(request: NextRequest) {
             generatedReply = cand.trim();
             modelUsed = 'gemini-2.0-flash';
           }
+        } else {
+          const errText = await geminiRes.text().catch(() => '');
+          console.warn(`[ALEX Concierge] Gemini fallback returned ${geminiRes.status}:`, errText.slice(0, 300));
         }
       } catch (geminiErr) {
         console.warn('[ALEX Concierge] Gemini fallback failed:', geminiErr);
