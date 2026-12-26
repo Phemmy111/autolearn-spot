@@ -343,8 +343,20 @@ async function processAffiliateCommission(
 
       if (affProduct?.affiliate_enabled === false) continue;
 
+      const { data: studentCommSetting } = await supabaseAdmin
+        .from('site_settings')
+        .select('value')
+        .eq('key', `course_student_commission:${item.learning_product_id}`)
+        .maybeSingle();
+
+      const fixedStudentAmount = studentCommSetting?.value !== undefined && studentCommSetting?.value !== null
+        ? Number(studentCommSetting.value)
+        : NaN;
+
       const affRate = (affProduct?.affiliate_commission_rate || 20) / 100;
-      const affiliateAmount = Math.round(item.price_snapshot * affRate);
+      const affiliateAmount = !isNaN(fixedStudentAmount) && fixedStudentAmount > 0
+        ? Math.round(fixedStudentAmount)
+        : Math.round(item.price_snapshot * affRate);
       if (affiliateAmount <= 0) continue;
 
       const { data: currentPartner } = await supabaseAdmin
