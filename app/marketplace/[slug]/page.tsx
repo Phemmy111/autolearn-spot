@@ -18,9 +18,12 @@ import { ReviewService } from '@/lib/review-service';
 import { getPublicSettings } from '@/lib/public-settings';
 import CurriculumWithPreview from '@/components/public/CurriculumWithPreview';
 import { LiveEnrollmentNotification } from '@/components/marketplace/LiveEnrollmentNotification';
+import { ProductOfferCountdown, type ProductOfferConfig } from '@/components/marketplace/ProductOfferCountdown';
+import { cookies } from 'next/headers';
 
 interface PageParams {
   params: Promise<{ slug: string }>;
+  searchParams?: Promise<{ ref?: string }>;
 }
 
 function isUuidString(val?: string | null): boolean {
@@ -205,6 +208,51 @@ export default async function MarketplaceProductPage({ params }: PageParams) {
     : 5.0;
   const totalEnrolled = enrollmentsCount || 0;
 
+  // Fetch course-specific offer & countdown
+  let offerConfig: ProductOfferConfig | null = null;
+  try {
+    const { data: offerSetting } = await supabaseAdmin
+      .from('site_settings')
+      .select('value')
+      .eq('key', `course_offer:${product.id}`)
+      .maybeSingle();
+    if (offerSetting?.value) {
+      const parsed = typeof offerSetting.value === 'string'
+        ? JSON.parse(offerSetting.value)
+        : offerSetting.value;
+      offerConfig = {
+        enabled: Boolean(parsed?.enabled),
+        label: typeof parsed?.label === 'string' ? parsed.label : '',
+        ends_at: typeof parsed?.ends_at === 'string' ? parsed.ends_at : null,
+      };
+    }
+  } catch {
+    // ignore offer load errors
+  }
+
+  // Resolve student/partner referrer name for prefilled direct transfer DM
+  let referrerLabel: string | null = null;
+  try {
+    const cookieStore = await cookies();
+    const rawRef =
+      resolvedSearchParams?.ref?.trim() ||
+      cookieStore.get('affiliate_ref')?.value?.trim() ||
+      cookieStore.get('referral_code')?.value?.trim() ||
+      '';
+    if (rawRef) {
+      const { data: refPartner } = await supabaseAdmin
+        .from('partners')
+        .select('name, full_name, partner_id, referral_code')
+        .or(`partner_id.eq.${rawRef},referral_code.eq.${rawRef}`)
+        .limit(1)
+        .maybeSingle();
+      const refName = refPartner?.full_name || refPartner?.name || '';
+      referrerLabel = refName ? `${refName} (${rawRef})` : rawRef;
+    }
+  } catch {
+    // ignore referrer lookup errors
+  }
+
   const formattedPrice = new Intl.NumberFormat('en-NG', {
     style: 'currency',
     currency: product.currency || 'NGN',
@@ -274,6 +322,7 @@ export default async function MarketplaceProductPage({ params }: PageParams) {
       </div>
 
       <div className="container mx-auto px-4 py-8 md:py-12">
+        <ProductOfferCountdown offer={offerConfig} variant="banner" />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
           
           {/* Main Content Area */}
@@ -476,7 +525,7 @@ export default async function MarketplaceProductPage({ params }: PageParams) {
                 </p>
                 <a
                   href={`https://wa.me/2348120934828?text=${encodeURIComponent(
-                    `Hello Femi! I want to enroll in "${product.title}" (${formattedPrice}) via Direct Bank Transfer. Please send your bank details.`
+                    `Hello Femi! I want to enroll in "${product.title}" (${formattedPrice}) via Direct Bank Transfer. Please send your bank details.${referrerLabel ? `\n\nReferred by: ${referrerLabel}` : ''}`
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -503,6 +552,7 @@ export default async function MarketplaceProductPage({ params }: PageParams) {
         price={Number(product.price) || 0}
         formattedPrice={formattedPrice}
         currency={product.currency || 'NGN'}
+        referrerLabel={referrerLabel}
       />
 
       {/* Real-time Social Proof Toast */}

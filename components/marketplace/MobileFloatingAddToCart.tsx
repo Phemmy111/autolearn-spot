@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ShoppingCart, Loader2, Zap, MessageCircle } from "lucide-react";
 import { fbqAddToCart } from "@/lib/meta-pixel";
@@ -11,6 +11,7 @@ interface MobileFloatingAddToCartProps {
   price: number;
   formattedPrice: string;
   currency?: string;
+  referrerLabel?: string | null;
 }
 
 export function MobileFloatingAddToCart({
@@ -19,10 +20,32 @@ export function MobileFloatingAddToCart({
   price,
   formattedPrice,
   currency = "NGN",
+  referrerLabel,
 }: MobileFloatingAddToCartProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [clientRef, setClientRef] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (referrerLabel) return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const urlRef = params.get("ref")?.trim();
+      if (urlRef) {
+        setClientRef(urlRef);
+        return;
+      }
+      const match = document.cookie.match(/(?:^|;\s*)(?:affiliate_ref|referral_code)=([^;]+)/);
+      if (match?.[1]) {
+        setClientRef(decodeURIComponent(match[1]));
+      }
+    } catch {
+      // ignore
+    }
+  }, [referrerLabel]);
+
+  const activeRef = referrerLabel || clientRef;
 
   async function handleAddToCart() {
     setLoading(true);
@@ -74,7 +97,7 @@ export function MobileFloatingAddToCart({
         {/* WhatsApp Direct Bank Transfer Button */}
         <a
           href={`https://wa.me/2348120934828?text=${encodeURIComponent(
-            `Hello Femi! I'm on AutoLearn Spot and want to enroll in "${productTitle}" (${formattedPrice}) via Direct Bank Transfer. Please send your account details.`
+            `Hello Femi! I'm on AutoLearn Spot and want to enroll in "${productTitle}" (${formattedPrice}) via Direct Bank Transfer. Please send your account details.${activeRef ? `\n\nReferred by: ${activeRef}` : ""}`
           )}`}
           target="_blank"
           rel="noopener noreferrer"
