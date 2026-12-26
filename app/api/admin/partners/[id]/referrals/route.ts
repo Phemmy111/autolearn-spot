@@ -38,11 +38,20 @@ export async function GET(
       return NextResponse.json({ error: 'Partner not found', details: partnerError }, { status: 404 });
     }
 
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const referrerKeys = Array.from(
-      new Set([partner.id, partner.partner_id, partner.user_id, (partner as any).clerk_user_id].filter(Boolean) as string[])
+      new Set(
+        [partner.id, partner.user_id, partner.partner_id, (partner as any).clerk_user_id].filter(
+          (v): v is string => typeof v === 'string' && UUID_RE.test(v)
+        )
+      )
     );
 
-    // Fetch referrals/commissions across all matching partner identifiers
+    if (referrerKeys.length === 0) {
+      return NextResponse.json({ success: true, referrals: [] });
+    }
+
+    // Fetch referrals/commissions across all matching UUID partner identifiers
     const { data: referrals, error } = await supabaseAdmin
       .from('commissions')
       .select('*')
