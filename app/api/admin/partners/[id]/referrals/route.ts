@@ -79,15 +79,28 @@ export async function GET(
       (products || []).forEach((p: any) => productMap.set(p.id, p.title));
     }
 
-    const orderMap = new Map<string, { customer_name?: string; customer_email?: string; amount?: number; created_at?: string }>();
+    const orderMap = new Map<string, { customer_name?: string; customer_email?: string; total?: number; paid_at?: string; created_at?: string }>();
     if (paymentRefs.length > 0) {
-      const { data: orders } = await supabaseAdmin
+      const { data: ordersByProvider } = await supabaseAdmin
         .from('orders')
-        .select('provider_ref, customer_name, customer_email, amount, created_at')
+        .select('provider_ref, order_ref, customer_name, customer_email, total, paid_at, created_at')
         .in('provider_ref', paymentRefs);
-      (orders || []).forEach((o: any) => {
+      (ordersByProvider || []).forEach((o: any) => {
         if (o.provider_ref) orderMap.set(o.provider_ref, o);
+        if (o.order_ref) orderMap.set(o.order_ref, o);
       });
+
+      const missingRefs = paymentRefs.filter((ref) => !orderMap.has(ref));
+      if (missingRefs.length > 0) {
+        const { data: ordersByOrderRef } = await supabaseAdmin
+          .from('orders')
+          .select('provider_ref, order_ref, customer_name, customer_email, total, paid_at, created_at')
+          .in('order_ref', missingRefs);
+        (ordersByOrderRef || []).forEach((o: any) => {
+          if (o.order_ref) orderMap.set(o.order_ref, o);
+          if (o.provider_ref) orderMap.set(o.provider_ref, o);
+        });
+      }
     }
 
     const enriched = rows.map((r: any) => {
@@ -97,8 +110,8 @@ export async function GET(
         course_title: r.course_title || (r.learning_product_id ? productMap.get(r.learning_product_id) : null) || 'Course',
         referee_name: r.referee_name || r.student_name || order?.customer_name || null,
         referee_email: r.referee_email || r.student_email || order?.customer_email || null,
-        sale_amount: order?.amount ?? r.sale_amount ?? null,
-        transaction_time: r.payment_date || order?.created_at || r.created_at || null,
+        sale_amount: order?.total ?? r.sale_amount ?? null,
+        transaction_time: r.payment_date || order?.paid_at || order?.created_at || r.created_at || null,
       };
     });
 

@@ -1983,62 +1983,130 @@ export default function AdminPartnersPage() {
                   No affiliate sales recorded for this partner yet.
                 </div>
               ) : (
-                <div className="overflow-x-auto border border-slate-200 rounded-xl">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                        <th className="px-4 py-3">Referee</th>
-                        <th className="px-4 py-3">Course</th>
-                        <th className="px-4 py-3">Sale Amount</th>
-                        <th className="px-4 py-3">Commission</th>
-                        <th className="px-4 py-3">Status</th>
-                        <th className="px-4 py-3">Transaction Time</th>
-                        <th className="px-4 py-3">Reference</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 text-xs">
-                      {partnerSales.map((sale: any) => (
-                        <tr key={sale.id} className="hover:bg-slate-50/70">
-                          <td className="px-4 py-3">
-                            <div className="font-semibold text-slate-900">
+                <>
+                  {/* Mobile Card View */}
+                  <div className="md:hidden space-y-3">
+                    {partnerSales.map((sale: any) => (
+                      <div
+                        key={sale.id}
+                        className="border border-slate-200 rounded-xl p-3.5 bg-white space-y-2.5 shadow-xs"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-semibold text-sm text-slate-900 truncate">
                               {sale.referee_name || 'N/A'}
                             </div>
-                            <div className="text-slate-500 text-[11px]">
+                            <div className="text-xs text-slate-500 break-all">
                               {sale.referee_email || '—'}
                             </div>
-                          </td>
-                          <td className="px-4 py-3 text-slate-700 font-medium">
-                            {sale.course_title || 'Course'}
-                          </td>
-                          <td className="px-4 py-3 text-slate-700 font-semibold">
-                            {sale.sale_amount !== null && sale.sale_amount !== undefined
-                              ? `₦${Number(sale.sale_amount).toLocaleString()}`
-                              : '—'}
-                          </td>
-                          <td className="px-4 py-3 text-emerald-700 font-extrabold">
-                            ₦{Number(sale.amount || 0).toLocaleString()}
-                          </td>
-                          <td className="px-4 py-3">
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize bg-emerald-50 text-emerald-700 border border-emerald-200">
-                              {sale.status || 'available'}
+                          </div>
+                          <span className="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            {sale.status || 'available'}
+                          </span>
+                        </div>
+
+                        <div className="text-xs text-slate-700 font-medium bg-slate-50 rounded-lg px-2.5 py-1.5">
+                          {sale.course_title || 'Course'}
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 text-xs">
+                          <div>
+                            <span className="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+                              Sale Amount
                             </span>
-                          </td>
-                          <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
+                            <span className="font-semibold text-slate-800">
+                              {sale.sale_amount !== null && sale.sale_amount !== undefined
+                                ? `₦${Number(sale.sale_amount).toLocaleString()}`
+                                : '—'}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+                              Commission
+                            </span>
+                            <span className="font-extrabold text-emerald-700">
+                              ₦{Number(sale.amount || 0).toLocaleString()}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="pt-2 border-t border-slate-100 flex flex-col gap-1 text-[11px] text-slate-500">
+                          <div>
+                            <span className="font-medium text-slate-600">Date: </span>
                             {sale.transaction_time
                               ? new Date(sale.transaction_time).toLocaleString('en-NG', {
                                   dateStyle: 'medium',
                                   timeStyle: 'short',
                                 })
                               : '—'}
-                          </td>
-                          <td className="px-4 py-3 font-mono text-[11px] text-slate-500">
+                          </div>
+                          <div className="font-mono break-all">
+                            <span className="font-sans font-medium text-slate-600">Ref: </span>
                             {sale.payment_reference || '—'}
-                          </td>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop Table View */}
+                  <div className="hidden md:block overflow-x-auto border border-slate-200 rounded-xl">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                          <th className="px-4 py-3">Referee</th>
+                          <th className="px-4 py-3">Course</th>
+                          <th className="px-4 py-3">Sale Amount</th>
+                          <th className="px-4 py-3">Commission</th>
+                          <th className="px-4 py-3">Status</th>
+                          <th className="px-4 py-3">Transaction Time</th>
+                          <th className="px-4 py-3">Reference</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 text-xs">
+                        {partnerSales.map((sale: any) => (
+                          <tr key={sale.id} className="hover:bg-slate-50/70">
+                            <td className="px-4 py-3">
+                              <div className="font-semibold text-slate-900">
+                                {sale.referee_name || 'N/A'}
+                              </div>
+                              <div className="text-slate-500 text-[11px]">
+                                {sale.referee_email || '—'}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 text-slate-700 font-medium">
+                              {sale.course_title || 'Course'}
+                            </td>
+                            <td className="px-4 py-3 text-slate-700 font-semibold">
+                              {sale.sale_amount !== null && sale.sale_amount !== undefined
+                                ? `₦${Number(sale.sale_amount).toLocaleString()}`
+                                : '—'}
+                            </td>
+                            <td className="px-4 py-3 text-emerald-700 font-extrabold">
+                              ₦{Number(sale.amount || 0).toLocaleString()}
+                            </td>
+                            <td className="px-4 py-3">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                {sale.status || 'available'}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
+                              {sale.transaction_time
+                                ? new Date(sale.transaction_time).toLocaleString('en-NG', {
+                                    dateStyle: 'medium',
+                                    timeStyle: 'short',
+                                  })
+                                : '—'}
+                            </td>
+                            <td className="px-4 py-3 font-mono text-[11px] text-slate-500">
+                              {sale.payment_reference || '—'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               )}
             </div>
 
