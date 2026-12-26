@@ -193,6 +193,8 @@ export async function GET(request: Request) {
 
     // Certificate settings
     const certSettings = await getPublicSettings([
+      'certificateBackgroundUrl',
+      'certificateLogoUrl',
       'certificateTitle',
       'certificateSubtitle',
       'certificateBodyText',
@@ -236,11 +238,17 @@ export async function GET(request: Request) {
     const robotoData = await robotoRes.arrayBuffer()
 
     const bgAsset =
+      (certSettings.certificateBackgroundUrl && certSettings.certificateBackgroundUrl.startsWith('http')
+        ? certSettings.certificateBackgroundUrl
+        : null) ||
       getAssetDataUri('certificate-template-parchment-clean.png') ||
       getAssetArrayBuffer('certificate-template-parchment-clean.png') ||
       'https://www.autolearnspot.com/certificate-template-parchment-clean.png'
 
     const logoAsset =
+      (certSettings.certificateLogoUrl && certSettings.certificateLogoUrl.startsWith('http')
+        ? certSettings.certificateLogoUrl
+        : null) ||
       getAssetDataUri('autolearn-brandmark-bold.png') ||
       getAssetDataUri('autolearn-brandmark.png') ||
       getAssetArrayBuffer('autolearn-brandmark-bold.png') ||
