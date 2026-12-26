@@ -18,18 +18,28 @@ export async function GET(
 
     const { id: partnerId } = await params;
 
-    const { data: partner, error: partnerError } = await supabaseAdmin
+    let { data: partner, error: partnerError } = await supabaseAdmin
       .from('partners')
-      .select('id, partner_id, user_id, clerk_user_id, partner_type, name, email')
+      .select('*')
       .eq('id', partnerId)
-      .single();
+      .maybeSingle();
+
+    if (!partner && !partnerError) {
+      const fallback = await supabaseAdmin
+        .from('partners')
+        .select('*')
+        .eq('partner_id', partnerId)
+        .maybeSingle();
+      partner = fallback.data;
+      partnerError = fallback.error;
+    }
 
     if (!partner) {
       return NextResponse.json({ error: 'Partner not found', details: partnerError }, { status: 404 });
     }
 
     const referrerKeys = Array.from(
-      new Set([partner.id, partner.partner_id, partner.user_id, partner.clerk_user_id].filter(Boolean) as string[])
+      new Set([partner.id, partner.partner_id, partner.user_id, (partner as any).clerk_user_id].filter(Boolean) as string[])
     );
 
     // Fetch referrals/commissions across all matching partner identifiers
