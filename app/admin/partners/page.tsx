@@ -145,6 +145,34 @@ export default function AdminPartnersPage() {
     setShowAppModal(true);
   };
 
+  // Partner Affiliate Sales Modal State
+  const [showSalesModal, setShowSalesModal] = useState(false);
+  const [selectedSalesPartner, setSelectedSalesPartner] = useState<Partner | null>(null);
+  const [partnerSales, setPartnerSales] = useState<any[]>([]);
+  const [salesLoading, setSalesLoading] = useState(false);
+  const [salesError, setSalesError] = useState<string | null>(null);
+
+  const handleOpenSalesModal = async (partner: Partner) => {
+    setSelectedSalesPartner(partner);
+    setShowSalesModal(true);
+    setSalesLoading(true);
+    setSalesError(null);
+    setPartnerSales([]);
+    try {
+      const res = await fetch(`/api/admin/partners/${partner.id}/referrals`);
+      const data = await res.json();
+      if (!res.ok) {
+        setSalesError(data.error || 'Failed to load affiliate sales');
+      } else {
+        setPartnerSales(data.referrals || []);
+      }
+    } catch (err: any) {
+      setSalesError(err.message || 'Network error while loading sales');
+    } finally {
+      setSalesLoading(false);
+    }
+  };
+
   // Product Links Modal (Product-based affiliate system)
   const [showProductModal, setShowProductModal] = useState(false);
   const [selectedProductModalPartner, setSelectedProductModalPartner] = useState<Partner | null>(null);
@@ -910,6 +938,15 @@ export default function AdminPartnersPage() {
 
                         <td className="px-5 py-4 text-right">
                           <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              onClick={() => handleOpenSalesModal(partner)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors"
+                              title="View Affiliate Sales Details (Referee, Course & Time)"
+                            >
+                              <DollarSign className="h-3.5 w-3.5" />
+                              View Sales
+                            </button>
+
                             <button
                               onClick={() => handleOpenDetail(partner)}
                               className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 transition-colors"
@@ -1897,6 +1934,121 @@ export default function AdminPartnersPage() {
 
               <button
                 onClick={() => setShowDetailModal(false)}
+                className="px-4 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-xs"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 2.2: PARTNER AFFILIATE SALES DETAILS MODAL */}
+      {showSalesModal && selectedSalesPartner && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150">
+            {/* Header */}
+            <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+              <div>
+                <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <DollarSign className="h-4 w-4 text-emerald-600" />
+                  Affiliate Sales — {selectedSalesPartner.name || selectedSalesPartner.full_name}
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {selectedSalesPartner.email}
+                  {selectedSalesPartner.referral_code ? ` • Code: ${selectedSalesPartner.referral_code}` : ''}
+                </p>
+              </div>
+              <button
+                onClick={() => setShowSalesModal(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-5 overflow-y-auto flex-1">
+              {salesLoading ? (
+                <div className="py-12 text-center text-sm text-slate-500 flex items-center justify-center gap-2">
+                  <RefreshCw className="h-4 w-4 animate-spin text-emerald-600" />
+                  Loading affiliate sales...
+                </div>
+              ) : salesError ? (
+                <div className="py-8 text-center text-sm text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-4">
+                  {salesError}
+                </div>
+              ) : partnerSales.length === 0 ? (
+                <div className="py-12 text-center text-sm text-slate-500">
+                  No affiliate sales recorded for this partner yet.
+                </div>
+              ) : (
+                <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                        <th className="px-4 py-3">Referee</th>
+                        <th className="px-4 py-3">Course</th>
+                        <th className="px-4 py-3">Sale Amount</th>
+                        <th className="px-4 py-3">Commission</th>
+                        <th className="px-4 py-3">Status</th>
+                        <th className="px-4 py-3">Transaction Time</th>
+                        <th className="px-4 py-3">Reference</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-xs">
+                      {partnerSales.map((sale: any) => (
+                        <tr key={sale.id} className="hover:bg-slate-50/70">
+                          <td className="px-4 py-3">
+                            <div className="font-semibold text-slate-900">
+                              {sale.referee_name || 'N/A'}
+                            </div>
+                            <div className="text-slate-500 text-[11px]">
+                              {sale.referee_email || '—'}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 text-slate-700 font-medium">
+                            {sale.course_title || 'Course'}
+                          </td>
+                          <td className="px-4 py-3 text-slate-700 font-semibold">
+                            {sale.sale_amount !== null && sale.sale_amount !== undefined
+                              ? `₦${Number(sale.sale_amount).toLocaleString()}`
+                              : '—'}
+                          </td>
+                          <td className="px-4 py-3 text-emerald-700 font-extrabold">
+                            ₦{Number(sale.amount || 0).toLocaleString()}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              {sale.status || 'available'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
+                            {sale.transaction_time
+                              ? new Date(sale.transaction_time).toLocaleString('en-NG', {
+                                  dateStyle: 'medium',
+                                  timeStyle: 'short',
+                                })
+                              : '—'}
+                          </td>
+                          <td className="px-4 py-3 font-mono text-[11px] text-slate-500">
+                            {sale.payment_reference || '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
+              <span className="text-xs text-slate-500">
+                Showing {partnerSales.length} sale{partnerSales.length === 1 ? '' : 's'}
+              </span>
+              <button
+                onClick={() => setShowSalesModal(false)}
                 className="px-4 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-xs"
               >
                 Close
