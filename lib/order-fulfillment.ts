@@ -566,6 +566,62 @@ export async function sendFulfillmentEmails(
         author = authorData;
       }
 
+      // Resolve affiliate referrer name and code when affiliateRef is present
+      let affiliateInfo: { name?: string; code: string } | undefined;
+      if (affiliateRef) {
+        try {
+          let partnerId: string | null = null;
+          let resolvedCode = affiliateRef;
+
+          const { data: directLink } = await supabaseAdmin
+            .from('affiliate_links')
+            .select('referral_code_id, unique_code')
+            .eq('unique_code', affiliateRef)
+            .maybeSingle();
+
+          if (directLink?.referral_code_id) {
+            const { data: rc } = await supabaseAdmin
+              .from('referral_codes')
+              .select('partner_id, owner_id, code')
+              .eq('id', directLink.referral_code_id)
+              .maybeSingle();
+            if (rc) {
+              partnerId = rc.partner_id || rc.owner_id;
+              resolvedCode = rc.code || directLink.unique_code || affiliateRef;
+            }
+          }
+
+          if (!partnerId) {
+            const { data: refCode } = await supabaseAdmin
+              .from('referral_codes')
+              .select('partner_id, owner_id, code')
+              .eq('code', affiliateRef)
+              .maybeSingle();
+            if (refCode) {
+              partnerId = refCode.partner_id || refCode.owner_id;
+              resolvedCode = refCode.code || affiliateRef;
+            }
+          }
+
+          let referrerName: string | undefined;
+          if (partnerId) {
+            const { data: partner } = await supabaseAdmin
+              .from('partners')
+              .select('name')
+              .or(`id.eq.${partnerId},partner_id.eq.${partnerId},user_id.eq.${partnerId}`)
+              .maybeSingle();
+            if (partner?.name) {
+              referrerName = partner.name;
+            }
+          }
+
+          affiliateInfo = { name: referrerName, code: resolvedCode };
+        } catch (affErr) {
+          console.warn(`[Fulfillment] Failed to resolve affiliate info for email (non-fatal):`, affErr);
+          affiliateInfo = { code: affiliateRef };
+        }
+      }
+
       // 1. Send confirmation to student
       try {
         await EmailService.sendCoursePurchaseConfirmation(
@@ -590,7 +646,8 @@ export async function sendFulfillmentEmails(
             product.title,
             email,
             item.price_snapshot,
-            authorEarnings
+            authorEarnings,
+            affiliateInfo
           );
           console.log(`[Fulfillment] New sale notification sent to author ${author.email}`);
         } catch (authorEmailErr) {
@@ -613,7 +670,8 @@ export async function sendFulfillmentEmails(
           author?.display_name || 'Author',
           email,
           item.price_snapshot,
-          platformCommission
+          platformCommission,
+          affiliateInfo
         );
         console.log(`[Fulfillment] Admin purchase and sale notifications dispatched`);
       } catch (adminEmailErr) {

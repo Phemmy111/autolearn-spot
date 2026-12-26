@@ -1182,19 +1182,25 @@ AutoLearn Spot Administration
     courseTitle: string,
     studentEmail: string,
     amount: number,
-    authorEarnings: number
+    authorEarnings: number,
+    affiliateInfo?: { name?: string; code: string }
   ): Promise<boolean> {
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.autolearnspot.com';
     const earningsUrl = `${baseUrl}/author/earnings`;
+    const affiliateLabel = affiliateInfo?.code
+      ? (affiliateInfo.name ? `${affiliateInfo.name} (${affiliateInfo.code})` : affiliateInfo.code)
+      : null;
 
     const template: EmailTemplate = {
       to: authorEmail,
-      subject: `New Course Sale: ${courseTitle}`,
+      subject: affiliateLabel
+        ? `New Affiliate Course Sale: ${courseTitle} (by ${affiliateLabel})`
+        : `New Course Sale: ${courseTitle}`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
           <h2 style="color: #10B981;">💰 New Course Sale!</h2>
           <p>Dear ${authorName},</p>
-          <p>Great news! Someone just purchased your course.</p>
+          <p>${affiliateLabel ? `Great news! Your course was just sold by affiliate <strong>${affiliateLabel}</strong>.` : 'Great news! Someone just purchased your course.'}</p>
           
           <div style="background-color: #f9fafb; padding: 20px; border-radius: 8px; margin: 20px 0;">
             <h3 style="color: #1f2937; margin-top: 0;">Sale Details</h3>
@@ -1202,6 +1208,10 @@ AutoLearn Spot Administration
             <p><strong>Student Email:</strong> ${studentEmail}</p>
             <p><strong>Sale Amount:</strong> ₦${amount.toLocaleString()}</p>
             <p><strong>Your Earnings:</strong> ₦${authorEarnings.toLocaleString()}</p>
+            ${affiliateInfo?.code ? `
+            <p><strong>Affiliate / Referrer Name:</strong> ${affiliateInfo.name || 'Affiliate Partner'}</p>
+            <p><strong>Referral Code:</strong> ${affiliateInfo.code}</p>
+            ` : ''}
           </div>
           
           <p>Your earnings have been added to your available balance. You can request a withdrawal from your author dashboard.</p>
@@ -1224,17 +1234,23 @@ AutoLearn Spot Administration
     authorName: string,
     studentEmail: string,
     amount: number,
-    platformCommission: number
+    platformCommission: number,
+    affiliateInfo?: { name?: string; code: string }
   ): Promise<boolean> {
     const recipients = await this.getEventRecipients('course_sale');
+    const affiliateLabel = affiliateInfo?.code
+      ? (affiliateInfo.name ? `${affiliateInfo.name} (${affiliateInfo.code})` : affiliateInfo.code)
+      : null;
 
     const template: EmailTemplateMultiple = {
       to: recipients,
-      subject: `New Course Sale: ${courseTitle}`,
+      subject: affiliateLabel
+        ? `New Affiliate Course Sale: ${courseTitle} (by ${affiliateLabel})`
+        : `New Course Sale: ${courseTitle}`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
           <h2 style="color: #4F46E5;">New Course Sale on AutoLearn Spot</h2>
-          <p>A new course has been purchased on the platform.</p>
+          <p>${affiliateLabel ? `A new course was sold by affiliate <strong>${affiliateLabel}</strong>.` : 'A new course has been purchased on the platform.'}</p>
 
           <div style="background-color: #f9fafb; padding: 20px; border-radius: 8px; margin: 20px 0;">
             <h3 style="color: #1f2937; margin-top: 0;">Sale Details</h3>
@@ -1243,6 +1259,10 @@ AutoLearn Spot Administration
             <p><strong>Student Email:</strong> ${studentEmail}</p>
             <p><strong>Sale Amount:</strong> ₦${amount.toLocaleString()}</p>
             <p><strong>Platform Commission:</strong> ₦${platformCommission.toLocaleString()}</p>
+            ${affiliateInfo?.code ? `
+            <p><strong>Affiliate / Referrer Name:</strong> ${affiliateInfo.name || 'Affiliate Partner'}</p>
+            <p><strong>Referral Code:</strong> ${affiliateInfo.code}</p>
+            ` : ''}
           </div>
 
           <p>Best regards,<br>AutoLearn Spot System</p>
