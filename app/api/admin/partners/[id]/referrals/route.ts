@@ -8,56 +8,84 @@ const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 
 export async function GET(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const isAdminUser = await isAdmin();
     if (!isAdminUser) {
       return NextResponse.json({ error: 'Unauthorized: Admin access required' }, { status: 401 });
     }
-    
-    const partnerId = params.id;
-    
-    console.log('[GET /api/admin/partners/[id]/referrals] V2 - Fetching for partner ID:', partnerId);
-    
-    // Get partner type to determine referrer_id
+
+    const { id: partnerId } = await params;
+
     const { data: partner, error: partnerError } = await supabaseAdmin
       .from('partners')
-      .select('partner_type, clerk_user_id')
+      .select('id, partner_id, user_id, clerk_user_id, partner_type, name, email')
       .eq('id', partnerId)
       .single();
-    
-    console.log('[GET /api/admin/partners/[id]/referrals] Partner query result:', partner, partnerError);
-    
+
     if (!partner) {
-      console.error('[GET /api/admin/partners/[id]/referrals] Partner not found. Error:', partnerError);
       return NextResponse.json({ error: 'Partner not found', details: partnerError }, { status: 404 });
     }
-    
-    // For student partners, use clerk_user_id as referrer_id
-    // For community/influencer partners, use partner.id
-    const referrerId = partner.partner_type === 'student' ? partner.clerk_user_id : partnerId;
-    
-    console.log('[GET /api/admin/partners/[id]/referrals] Partner:', partnerId, 'Type:', partner.partner_type, 'Referrer ID:', referrerId);
-    
-    // Fetch recent referrals for this partner
+
+    const referrerKeys = Array.from(
+      new Set([partner.id, partner.partner_id, partner.user_id, partner.clerk_user_id].filter(Boolean) as string[])
+    );
+
+    // Fetch referrals/commissions across all matching partner identifiers
     const { data: referrals, error } = await supabaseAdmin
       .from('commissions')
       .select('*')
-      .eq('referrer_id', referrerId)
+      .in('referrer_id', referrerKeys)
       .order('created_at', { ascending: false })
-      .limit(10);
-    
-    console.log('[GET /api/admin/partners/[id]/referrals] Referrals found:', referrals?.length, 'Error:', error);
-    
+      .limit(50);
+
     if (error) {
       console.error('Error fetching referrals:', error);
       return NextResponse.json({ error: 'Failed to fetch referrals', details: error }, { status: 500 });
     }
-    
+
+    const rows = referrals || [];
+
+    // Enrich with course title, referee name/email, and transaction time
+    const productIds = Array.from(new Set(rows.map((r: any) => r.learning_product_id).filter(Boolean)));
+    const paymentRefs = Array.from(new Set(rows.map((r: any) => r.payment_reference).filter(Boolean)));
+
+    const productMap = new Map<string, string>();
+    if (productIds.length > 0) {
+      const { data: products } = await supabaseAdmin
+        .from('learning_products')
+        .select('id, title')
+        .in('id', productIds);
+      (products || []).forEach((p: any) => productMap.set(p.id, p.title));
+    }
+
+    const orderMap = new Map<string, { customer_name?: string; customer_email?: string; amount?: number; created_at?: string }>();
+    if (paymentRefs.length > 0) {
+      const { data: orders } = await supabaseAdmin
+        .from('orders')
+        .select('provider_ref, customer_name, customer_email, amount, created_at')
+        .in('provider_ref', paymentRefs);
+      (orders || []).forEach((o: any) => {
+        if (o.provider_ref) orderMap.set(o.provider_ref, o);
+      });
+    }
+
+    const enriched = rows.map((r: any) => {
+      const order = r.payment_reference ? orderMap.get(r.payment_reference) : undefined;
+      return {
+        ...r,
+        course_title: r.course_title || (r.learning_product_id ? productMap.get(r.learning_product_id) : null) || 'Course',
+        referee_name: r.referee_name || r.student_name || order?.customer_name || null,
+        referee_email: r.referee_email || r.student_email || order?.customer_email || null,
+        sale_amount: order?.amount ?? r.sale_amount ?? null,
+        transaction_time: r.payment_date || order?.created_at || r.created_at || null,
+      };
+    });
+
     return NextResponse.json({
       success: true,
-      referrals: referrals || []
+      referrals: enriched,
     });
   } catch (error) {
     console.error('[GET /api/admin/partners/[id]/referrals] Error:', error);
