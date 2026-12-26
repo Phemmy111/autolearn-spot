@@ -18,9 +18,20 @@ export class PartnerWithdrawalService {
     accountName: string
   ): Promise<{ success: boolean; error?: string; withdrawal?: any }> {
     try {
+      // Require bank details before creating withdrawal
+      if (!bankName?.trim() || !accountNumber?.trim() || !accountName?.trim()) {
+        return {
+          success: false,
+          error: 'Please set up your bank details before requesting a withdrawal.'
+        };
+      }
+
       // Check minimum withdrawal amount from database settings
       const partnershipSettings = await getPartnershipSettings();
       const MIN_WITHDRAWAL = partnershipSettings.minWithdrawal;
+      if (!amount || isNaN(amount) || amount <= 0) {
+        return { success: false, error: 'Please enter a valid withdrawal amount.' };
+      }
       if (amount < MIN_WITHDRAWAL) {
         console.error(`Amount below minimum: ${amount} < ${MIN_WITHDRAWAL}`);
         return { success: false, error: `Minimum withdrawal amount is ₦${MIN_WITHDRAWAL.toLocaleString()}` };
@@ -43,7 +54,10 @@ export class PartnerWithdrawalService {
       const availableNum = Number(partner.available_earnings) || 0;
       if (availableNum < amount) {
         console.error(`Insufficient earnings: ${availableNum} < ${amount}`);
-        return { success: false, error: 'Insufficient balance' };
+        return {
+          success: false,
+          error: `Insufficient balance. Available: ₦${availableNum.toLocaleString()}, requested: ₦${amount.toLocaleString()}.`
+        };
       }
 
       // Create withdrawal request in author_withdrawals

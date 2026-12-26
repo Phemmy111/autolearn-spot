@@ -21,6 +21,7 @@ interface Withdrawal {
   amount: number;
   requested_at: string;
   status: string;
+  role_label?: string;
   authors?: {
     display_name: string;
     email: string;
@@ -121,7 +122,7 @@ export default function AdminWithdrawalsPage() {
           <table className="min-w-full bg-white">
             <thead>
               <tr className="text-left bg-gray-50">
-                <th className="px-4 py-3 text-gray-700 font-semibold">Author</th>
+                <th className="px-4 py-3 text-gray-700 font-semibold">Name / Role</th>
                 <th className="px-4 py-3 text-gray-700 font-semibold">Reference ID</th>
                 <th className="px-4 py-3 text-gray-700 font-semibold">Amount (₦)</th>
                 <th className="px-4 py-3 text-gray-700 font-semibold">Requested At</th>
@@ -138,7 +139,18 @@ export default function AdminWithdrawalsPage() {
                   <React.Fragment key={w.id}>
                     <tr className="border-b border-gray-200 hover:bg-gray-50">
                       <td className="px-4 py-3">
-                        <div className="font-medium text-gray-900">{w.authors?.display_name || "Unknown"}</div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium text-gray-900">{w.authors?.display_name || "Unknown"}</span>
+                          {w.role_label && (
+                            <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
+                              w.role_label === 'Author'
+                                ? 'bg-blue-100 text-blue-700'
+                                : 'bg-purple-100 text-purple-700'
+                            }`}>
+                              {w.role_label}
+                            </span>
+                          )}
+                        </div>
                         <div className="text-xs text-gray-500">{w.authors?.email || ""}</div>
                       </td>
                       <td className="px-4 py-3 text-gray-700 font-mono text-sm">{w.request_ref || w.id.slice(0, 8)}</td>

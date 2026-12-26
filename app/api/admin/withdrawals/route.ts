@@ -58,10 +58,49 @@ export async function GET(request: Request) {
     const authorMap = new Map((authors || []).map(a => [a.id, a]));
     const bankMap = new Map((bankAccounts || []).map(b => [b.author_id, b]));
 
+    // 2b. For IDs not found in authors (student affiliates / partners), fetch from partners & partner_bank_profiles
+    const missingIds = authorIds.filter(id => !authorMap.has(id));
+    const partnerMap = new Map<string, any>();
+    const partnerBankMap = new Map<string, any>();
+
+    if (missingIds.length > 0) {
+      const [{ data: partnersData, error: partnersErr }, { data: partnerBanksData, error: partnerBankErr }] = await Promise.all([
+        supabaseAdmin
+          .from('partners')
+          .select('id, name, full_name, email, user_id, partner_type')
+          .in('id', missingIds),
+        supabaseAdmin
+          .from('partner_bank_profiles')
+          .select('partner_id, bank_name, bank_code, account_number, account_name')
+          .in('partner_id', missingIds),
+      ]);
+
+      if (partnersErr) {
+        console.warn('Warning fetching partners for withdrawals:', partnersErr);
+      }
+      if (partnerBankErr) {
+        console.warn('Warning fetching partner bank profiles for withdrawals:', partnerBankErr);
+      }
+
+      (partnersData || []).forEach(p => partnerMap.set(p.id, p));
+      (partnerBanksData || []).forEach(b => partnerBankMap.set(b.partner_id, b));
+    }
+
     // 3. Map into the shape expected by the frontend
     const mapped = withdrawals.map(w => {
       const author = authorMap.get(w.author_id);
-      const bank = bankMap.get(w.author_id);
+      const partner = partnerMap.get(w.author_id);
+      const bank = bankMap.get(w.author_id) || partnerBankMap.get(w.author_id) || null;
+      const isPartner = !author && (Boolean(partner) || String(w.reference || '').startsWith('WD-P-') || String(w.reference || '').startsWith('WD-STU-'));
+      const roleLabel = isPartner
+        ? (String(w.reference || '').startsWith('WD-STU-') || partner?.partner_type === 'student' ? 'Student Affiliate' : 'Partner')
+        : 'Author';
+
+      const displayName =
+        author?.display_name ||
+        partner?.full_name ||
+        partner?.name ||
+        (isPartner ? 'Student Affiliate' : 'Author');
 
       return {
         id: w.id,
@@ -73,11 +112,12 @@ export async function GET(request: Request) {
         status: w.status || 'PENDING',
         author_id: w.author_id,
         transfer_code: w.transfer_code || null,
+        role_label: roleLabel,
         authors: {
-          display_name: author?.display_name || 'Author',
-          email: author?.email || '',
-          clerk_user_id: author?.clerk_user_id,
-          author_bank_accounts: bank || null,
+          display_name: displayName,
+          email: author?.email || partner?.email || '',
+          clerk_user_id: author?.clerk_user_id || partner?.user_id,
+          author_bank_accounts: bank,
         },
       };
     });
