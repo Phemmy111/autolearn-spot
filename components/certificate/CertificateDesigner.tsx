@@ -56,6 +56,14 @@ export function CertificateDesigner({ layout, onLayoutChange, settings, readOnly
     latestLayoutRef.current = layout
   }, [layout])
 
+  // Start with both sidebars collapsed on mobile/tablet so the canvas gets full width (Canva-style)
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setLeftSidebarCollapsed(true)
+      setRightSidebarCollapsed(true)
+    }
+  }, [])
+
   // Dedicated history management for rock-solid Undo / Redo
   const historyRef = useRef<CertificateLayout[]>([])
   const historyIndexRef = useRef<number>(-1)
@@ -1446,10 +1454,25 @@ export function CertificateDesigner({ layout, onLayoutChange, settings, readOnly
       </div>
 
       {/* Main Content */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 overflow-hidden relative">
+        {/* Mobile drawer backdrop */}
+        {(!leftSidebarCollapsed || !rightSidebarCollapsed) && (
+          <div
+            className="lg:hidden fixed inset-0 z-30 bg-black/40 backdrop-blur-[1px]"
+            onClick={() => {
+              setLeftSidebarCollapsed(true)
+              setRightSidebarCollapsed(true)
+            }}
+          />
+        )}
+
         {/* Left Sidebar - Elements */}
         <div 
-          className={`bg-brand-bg border-r border-brand-border flex flex-col ${leftSidebarCollapsed ? 'w-12' : ''}`}
+          className={`bg-brand-bg border-r border-brand-border flex-col ${
+            leftSidebarCollapsed
+              ? 'hidden lg:flex lg:w-12'
+              : 'fixed inset-y-0 left-0 z-40 shadow-2xl flex max-w-[85vw] lg:relative lg:inset-auto lg:z-auto lg:shadow-none lg:max-w-none'
+          }`}
           style={{ width: leftSidebarCollapsed ? 48 : leftSidebarWidth }}
         >
           <div className="flex items-center justify-between p-2 border-b border-brand-border">
@@ -2001,7 +2024,11 @@ export function CertificateDesigner({ layout, onLayoutChange, settings, readOnly
 
         {/* Right Sidebar - Properties */}
         <div 
-          className={`bg-brand-bg border-l border-brand-border flex flex-col ${rightSidebarCollapsed ? 'w-12' : ''}`}
+          className={`bg-brand-bg border-l border-brand-border flex-col ${
+            rightSidebarCollapsed
+              ? 'hidden lg:flex lg:w-12'
+              : 'fixed inset-y-0 right-0 z-40 shadow-2xl flex max-w-[85vw] lg:relative lg:inset-auto lg:z-auto lg:shadow-none lg:max-w-none'
+          }`}
           style={{ width: rightSidebarCollapsed ? 48 : rightSidebarWidth }}
         >
           <div className="flex items-center justify-between p-2 border-b border-brand-border">
@@ -2779,6 +2806,74 @@ export function CertificateDesigner({ layout, onLayoutChange, settings, readOnly
             </div>
           )}
         </div>
+      </div>
+
+      {/* Canva-style Mobile Bottom Dock */}
+      <div className="lg:hidden shrink-0 border-t border-brand-border bg-brand-bg px-2 py-1.5 flex items-center justify-around gap-1 z-20">
+        <button
+          type="button"
+          onClick={() => {
+            const willOpen = leftSidebarCollapsed
+            setLeftSidebarCollapsed(!willOpen)
+            if (willOpen) setRightSidebarCollapsed(true)
+          }}
+          className={`flex-1 flex flex-col items-center gap-0.5 py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-colors ${
+            !leftSidebarCollapsed
+              ? 'bg-emerald-500/15 text-emerald-600'
+              : 'text-brand-text/70 hover:bg-neutral-100'
+          }`}
+        >
+          <Plus className="h-4 w-4" />
+          <span>Elements</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            const willOpen = rightSidebarCollapsed || activeTab === 'layers'
+            setActiveTab(activeTab === 'layers' ? 'position' : activeTab)
+            setRightSidebarCollapsed(!willOpen)
+            if (willOpen) setLeftSidebarCollapsed(true)
+          }}
+          className={`flex-1 flex flex-col items-center gap-0.5 py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-colors ${
+            !rightSidebarCollapsed && activeTab !== 'layers'
+              ? 'bg-emerald-500/15 text-emerald-600'
+              : 'text-brand-text/70 hover:bg-neutral-100'
+          }`}
+        >
+          <Palette className="h-4 w-4" />
+          <span>Edit</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            const willOpen = rightSidebarCollapsed || activeTab !== 'layers'
+            setActiveTab('layers')
+            setRightSidebarCollapsed(!willOpen)
+            if (willOpen) setLeftSidebarCollapsed(true)
+          }}
+          className={`flex-1 flex flex-col items-center gap-0.5 py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-colors ${
+            !rightSidebarCollapsed && activeTab === 'layers'
+              ? 'bg-emerald-500/15 text-emerald-600'
+              : 'text-brand-text/70 hover:bg-neutral-100'
+          }`}
+        >
+          <Layers className="h-4 w-4" />
+          <span>Layers</span>
+        </button>
+
+        {onSave && (
+          <button
+            type="button"
+            onClick={() => onSave()}
+            disabled={isSaving}
+            className="flex-1 flex flex-col items-center gap-0.5 py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-emerald-600 text-white disabled:opacity-60"
+          >
+            <Save className="h-4 w-4" />
+            <span>{isSaving ? 'Saving...' : 'Save'}</span>
+          </button>
+        )}
       </div>
     </div>
   )
