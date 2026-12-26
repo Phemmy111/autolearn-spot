@@ -231,11 +231,44 @@ export async function GET(request: Request) {
       qrData = { modules: { size: qrCodeData.modules.size, data: Array.from(qrCodeData.modules.data).map(byte => byte === 1) } }
     }
 
-    // Font data
-    const fontRes = await fetch('https://cdn.jsdelivr.net/fontsource/fonts/playfair-display@latest/latin-600-normal.ttf')
-    const fontData = await fontRes.arrayBuffer()
-    const robotoRes = await fetch('https://cdn.jsdelivr.net/fontsource/fonts/roboto@latest/latin-400-normal.ttf')
-    const robotoData = await robotoRes.arrayBuffer()
+    // Load font weights in parallel for sharp typography matching the browser preview
+    const fetchFont = async (url: string): Promise<ArrayBuffer | null> => {
+      try {
+        const res = await fetch(url)
+        if (!res.ok) return null
+        return await res.arrayBuffer()
+      } catch {
+        return null
+      }
+    }
+
+    const [
+      roboto400,
+      roboto500,
+      roboto700,
+      playfair400,
+      playfair600,
+      playfair700,
+      playfair600Italic,
+    ] = await Promise.all([
+      fetchFont('https://cdn.jsdelivr.net/fontsource/fonts/roboto@latest/latin-400-normal.ttf'),
+      fetchFont('https://cdn.jsdelivr.net/fontsource/fonts/roboto@latest/latin-500-normal.ttf'),
+      fetchFont('https://cdn.jsdelivr.net/fontsource/fonts/roboto@latest/latin-700-normal.ttf'),
+      fetchFont('https://cdn.jsdelivr.net/fontsource/fonts/playfair-display@latest/latin-400-normal.ttf'),
+      fetchFont('https://cdn.jsdelivr.net/fontsource/fonts/playfair-display@latest/latin-600-normal.ttf'),
+      fetchFont('https://cdn.jsdelivr.net/fontsource/fonts/playfair-display@latest/latin-700-normal.ttf'),
+      fetchFont('https://cdn.jsdelivr.net/fontsource/fonts/playfair-display@latest/latin-600-italic.ttf'),
+    ])
+
+    const fonts = [
+      roboto400 && { name: 'Roboto', data: roboto400, style: 'normal' as const, weight: 400 as const },
+      roboto500 && { name: 'Roboto', data: roboto500, style: 'normal' as const, weight: 500 as const },
+      roboto700 && { name: 'Roboto', data: roboto700, style: 'normal' as const, weight: 700 as const },
+      playfair400 && { name: 'Playfair Display', data: playfair400, style: 'normal' as const, weight: 400 as const },
+      playfair600 && { name: 'Playfair Display', data: playfair600, style: 'normal' as const, weight: 600 as const },
+      playfair700 && { name: 'Playfair Display', data: playfair700, style: 'normal' as const, weight: 700 as const },
+      playfair600Italic && { name: 'Playfair Display', data: playfair600Italic, style: 'italic' as const, weight: 600 as const },
+    ].filter(Boolean) as Array<{ name: string; data: ArrayBuffer; style: 'normal' | 'italic'; weight: 400 | 500 | 600 | 700 }>
 
     const bgAsset =
       (certSettings.certificateBackgroundUrl && certSettings.certificateBackgroundUrl.startsWith('http')
@@ -271,71 +304,86 @@ export async function GET(request: Request) {
       getAssetArrayBuffer('certificate-qr-sample.png') ||
       'https://www.autolearnspot.com/certificate-qr-sample.png'
 
+    const RENDER_SCALE = 2
     const renderCertificate = (layoutToUse: any) =>
       new ImageResponse(
         (
-          <CertificateTemplate
-            layout={layoutToUse}
-            name={userName}
-            date={dateStr}
-            course={courseTitle}
-            certificateId={certificateCode}
-            qrData={qrData}
-            backgroundSrc={bgAsset}
-            logoSrc={logoAsset}
-            sealSrc={sealAsset}
-            signatureUrl={signatureAsset}
-            qrSrc={qrAsset}
-            title={certSettings.certificateTitle}
-            subtitle={certSettings.certificateSubtitle}
-            bodyText={certSettings.certificateBodyText}
-            founderName={certSettings.certificateFounderName}
-            signatureText={certSettings.certificateSignatureText}
-            footer={certSettings.certificateFooter || ''}
-            accentColor={accentColor}
-          />
+          <div
+            style={{
+              width: 1200 * RENDER_SCALE,
+              height: 800 * RENDER_SCALE,
+              display: 'flex',
+              position: 'relative',
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                width: 1200,
+                height: 800,
+                display: 'flex',
+                transform: `scale(${RENDER_SCALE})`,
+                transformOrigin: 'top left',
+              }}
+            >
+              <CertificateTemplate
+                layout={layoutToUse}
+                name={userName}
+                date={dateStr}
+                course={courseTitle}
+                certificateId={certificateCode}
+                qrData={qrData}
+                backgroundSrc={bgAsset}
+                logoSrc={logoAsset}
+                sealSrc={sealAsset}
+                signatureUrl={signatureAsset}
+                qrSrc={qrAsset}
+                title={certSettings.certificateTitle}
+                subtitle={certSettings.certificateSubtitle}
+                bodyText={certSettings.certificateBodyText}
+                founderName={certSettings.certificateFounderName}
+                signatureText={certSettings.certificateSignatureText}
+                footer={certSettings.certificateFooter || ''}
+                accentColor={accentColor}
+              />
+            </div>
+          </div>
         ),
         {
-          width: 1200,
-          height: 800,
-          fonts: [
-            {
-              name: 'Roboto',
-              data: robotoData,
-              style: 'normal',
-              weight: 400
-            },
-            {
-              name: 'Playfair Display',
-              data: fontData,
-              style: 'normal',
-              weight: 600
-            }
-          ]
+          width: 1200 * RENDER_SCALE,
+          height: 800 * RENDER_SCALE,
+          fonts,
         }
       )
 
     let imageResponse: ImageResponse
     let pngArrayBuffer: ArrayBuffer
+    let usedFallbackLayout = false
     try {
       currentStep = 'render-image'
       imageResponse = renderCertificate(customLayout)
       pngArrayBuffer = await imageResponse.arrayBuffer()
     } catch (renderErr) {
       if (!customLayout) throw renderErr
+      usedFallbackLayout = true
       console.warn('Custom certificate layout failed in ImageResponse, falling back to default layout:', renderErr)
       currentStep = 'render-image-fallback'
       imageResponse = renderCertificate(null)
       pngArrayBuffer = await imageResponse.arrayBuffer()
     }
 
+    const commonHeaders: Record<string, string> = {
+      'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+      'X-Certificate-Layout-Fallback': usedFallbackLayout ? 'true' : 'false',
+    }
+
     if (format === 'png') {
       return new Response(pngArrayBuffer, {
         status: 200,
         headers: {
+          ...commonHeaders,
           'Content-Type': 'image/png',
           'Content-Disposition': `attachment; filename="AutoLearn-Certificate-${certificateCode}.png"`,
-          'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
         },
       })
     }
@@ -350,9 +398,9 @@ export async function GET(request: Request) {
     return new Response(pdfBytes, {
       status: 200,
       headers: {
+        ...commonHeaders,
         'Content-Type': 'application/pdf',
         'Content-Disposition': `attachment; filename="AutoLearn-Certificate-${certificateCode}.pdf"`,
-        'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
       },
     })
   } catch (error) {
