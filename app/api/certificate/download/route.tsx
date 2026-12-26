@@ -263,52 +263,66 @@ export async function GET(request: Request) {
       getAssetArrayBuffer('certificate-qr-sample.png') ||
       'https://www.autolearnspot.com/certificate-qr-sample.png'
 
-    const imageResponse = new ImageResponse(
-      (
-        <CertificateTemplate
-          layout={customLayout}
-          name={userName}
-          date={dateStr}
-          course={courseTitle}
-          certificateId={certificateCode}
-          qrData={qrData}
-          backgroundSrc={bgAsset}
-          logoSrc={logoAsset}
-          sealSrc={sealAsset}
-          signatureUrl={signatureAsset}
-          qrSrc={qrAsset}
-          title={certSettings.certificateTitle}
-          subtitle={certSettings.certificateSubtitle}
-          bodyText={certSettings.certificateBodyText}
-          founderName={certSettings.certificateFounderName}
-          signatureText={certSettings.certificateSignatureText}
-          footer={certSettings.certificateFooter || ''}
-          accentColor={accentColor}
-        />
-      ),
-      {
-        width: 1200,
-        height: 800,
-        fonts: [
-          {
-            name: 'Roboto',
-            data: robotoData,
-            style: 'normal',
-            weight: 400
-          },
-          {
-            name: 'Playfair Display',
-            data: fontData,
-            style: 'normal',
-            weight: 600
-          }
-        ]
-      }
-    )
+    const renderCertificate = (layoutToUse: any) =>
+      new ImageResponse(
+        (
+          <CertificateTemplate
+            layout={layoutToUse}
+            name={userName}
+            date={dateStr}
+            course={courseTitle}
+            certificateId={certificateCode}
+            qrData={qrData}
+            backgroundSrc={bgAsset}
+            logoSrc={logoAsset}
+            sealSrc={sealAsset}
+            signatureUrl={signatureAsset}
+            qrSrc={qrAsset}
+            title={certSettings.certificateTitle}
+            subtitle={certSettings.certificateSubtitle}
+            bodyText={certSettings.certificateBodyText}
+            founderName={certSettings.certificateFounderName}
+            signatureText={certSettings.certificateSignatureText}
+            footer={certSettings.certificateFooter || ''}
+            accentColor={accentColor}
+          />
+        ),
+        {
+          width: 1200,
+          height: 800,
+          fonts: [
+            {
+              name: 'Roboto',
+              data: robotoData,
+              style: 'normal',
+              weight: 400
+            },
+            {
+              name: 'Playfair Display',
+              data: fontData,
+              style: 'normal',
+              weight: 600
+            }
+          ]
+        }
+      )
+
+    let imageResponse: ImageResponse
+    let pngArrayBuffer: ArrayBuffer
+    try {
+      currentStep = 'render-image'
+      imageResponse = renderCertificate(customLayout)
+      pngArrayBuffer = await imageResponse.arrayBuffer()
+    } catch (renderErr) {
+      if (!customLayout) throw renderErr
+      console.warn('Custom certificate layout failed in ImageResponse, falling back to default layout:', renderErr)
+      currentStep = 'render-image-fallback'
+      imageResponse = renderCertificate(null)
+      pngArrayBuffer = await imageResponse.arrayBuffer()
+    }
 
     if (format === 'png') {
-      const pngData = await imageResponse.arrayBuffer()
-      return new Response(pngData, {
+      return new Response(pngArrayBuffer, {
         status: 200,
         headers: {
           'Content-Type': 'image/png',
@@ -318,7 +332,6 @@ export async function GET(request: Request) {
       })
     }
 
-    const pngArrayBuffer = await imageResponse.arrayBuffer()
     const pngUint8 = new Uint8Array(pngArrayBuffer)
     const pdfDoc = await PDFDocument.create()
     const page = pdfDoc.addPage([1200, 800])
