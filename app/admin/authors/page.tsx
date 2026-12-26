@@ -168,8 +168,92 @@ export default function AdminAuthorsPage() {
             </button>
           </div>
 
+          {/* Mobile Card Layout */}
+          <div className="md:hidden divide-y divide-gray-100">
+            {authors.length === 0 ? (
+              <div className="p-8 text-center text-sm text-brand-text/60">
+                {loading ? 'Loading authors...' : 'No authors found.'}
+              </div>
+            ) : (
+              authors.map((author) => (
+                <div
+                  key={author.id}
+                  onClick={() => router.push(`/admin/authors/applications/${author.id}`)}
+                  className="p-4 space-y-3 cursor-pointer hover:bg-brand-bg/50 transition-colors"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="h-10 w-10 rounded-full bg-gradient-to-br from-blue-100 to-indigo-100 flex items-center justify-center flex-shrink-0 border border-blue-200 shadow-sm text-blue-700 font-bold text-sm">
+                        {author.avatar}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-bold text-brand-text truncate">{author.name}</div>
+                        <div className="text-xs font-medium text-brand-text/60 truncate">{author.expertise}</div>
+                      </div>
+                    </div>
+                    <div className="shrink-0">
+                      {author.status === 'Active' && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-100">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                          Active
+                        </span>
+                      )}
+                      {author.status === 'Pending' && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-100">
+                          <span className="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+                          Pending
+                        </span>
+                      )}
+                      {author.status === 'Suspended' && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-50 text-red-700 border border-red-100">
+                          <span className="h-1.5 w-1.5 rounded-full bg-red-500"></span>
+                          Suspended
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {author.skills.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {author.skills.map(skill => (
+                        <span key={skill} className="px-2 py-0.5 bg-[var(--card)] brightness-95 text-brand-text/70 border border-brand-border rounded-md text-[11px] font-bold">
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-3 gap-2 text-xs bg-brand-bg/50 rounded-xl p-2.5 border border-brand-border/50">
+                    <div>
+                      <span className="text-[10px] text-brand-text/50 uppercase font-semibold block">Products</span>
+                      <span className="font-bold text-gray-700">{author.products}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-brand-text/50 uppercase font-semibold block">Students</span>
+                      <span className="font-bold text-gray-700">{author.students.toLocaleString()}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-brand-text/50 uppercase font-semibold block">Revenue</span>
+                      <span className="font-bold text-brand-text">{author.revenue}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs text-brand-text/60">
+                    <span>Joined {author.joined}</span>
+                    <button
+                      onClick={(e) => e.stopPropagation()}
+                      className="p-1 text-gray-400 hover:text-brand-text/70 rounded-lg"
+                    >
+                      <MoreHorizontal className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
           {/* Table */}
-          <div className="overflow-x-auto">
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-brand-bg/80 border-b border-brand-border">

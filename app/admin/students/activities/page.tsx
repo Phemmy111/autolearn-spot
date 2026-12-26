@@ -272,7 +272,100 @@ export default function AdminStudentActivitiesPage() {
 
       {/* Activities Table */}
       <div className="bg-[var(--card)] rounded-2xl border border-border/80 overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
+        {/* Mobile Card Layout */}
+        <div className="md:hidden divide-y divide-border/60">
+          {loading ? (
+            <div className="p-10 text-center text-brand-text/50">
+              <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-emerald-500" />
+              <p className="text-xs">Loading student activities...</p>
+            </div>
+          ) : filteredActivities.length === 0 ? (
+            <div className="p-10 text-center text-brand-text/50">
+              <BookOpen className="w-10 h-10 text-brand-text/20 mx-auto mb-2" />
+              <p className="font-semibold text-foreground text-sm">No student activities found</p>
+              <p className="text-xs mt-1">Adjust search or filters to see student progress.</p>
+            </div>
+          ) : (
+            filteredActivities.map(act => (
+              <div key={act.id} className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center text-xs shrink-0">
+                      {act.student_name.slice(0, 2).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-bold text-foreground text-sm truncate">{act.student_name}</p>
+                      <p className="text-xs text-brand-text/60 truncate">{act.student_email}</p>
+                    </div>
+                  </div>
+                  <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded shrink-0 ${
+                    act.learning_status === 'completed'
+                      ? 'text-emerald-600 bg-emerald-50'
+                      : act.learning_status === 'in_progress'
+                        ? 'text-sky-600 bg-sky-50'
+                        : 'text-gray-500 bg-gray-100'
+                  }`}>
+                    {act.learning_status.replace('_', ' ')}
+                  </span>
+                </div>
+
+                <div>
+                  <p className="font-medium text-foreground text-xs">{act.course_title}</p>
+                  <p className="text-[11px] text-brand-text/50 mt-0.5">
+                    {act.total_lessons_count} total lessons · Current: {act.current_lesson_title}
+                  </p>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-foreground">{act.progress_pct}%</span>
+                    <span className="text-[11px] text-brand-text/60">
+                      {act.completed_lessons_count}/{act.total_lessons_count} done
+                    </span>
+                  </div>
+                  <div className="w-full bg-muted/60 h-2 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        act.progress_pct === 100
+                          ? 'bg-emerald-500'
+                          : act.progress_pct > 0
+                            ? 'bg-sky-500'
+                            : 'bg-gray-300'
+                      }`}
+                      style={{ width: `${act.progress_pct}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-1 text-xs">
+                  <div className="text-brand-text/60">
+                    {act.latest_active_at ? new Date(act.latest_active_at).toLocaleDateString() : 'Never'}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {act.certificate ? (
+                      <Link
+                        href={act.certificate.verify_url}
+                        target="_blank"
+                        className="inline-flex items-center gap-1 px-2 py-1 bg-purple-50 text-purple-700 border border-purple-200 rounded-lg text-[11px] font-bold"
+                      >
+                        <Award className="w-3 h-3" />
+                        <span>{act.certificate.code}</span>
+                      </Link>
+                    ) : null}
+                    <button
+                      onClick={() => setSelectedStudent(act)}
+                      className="px-3 py-1.5 bg-muted/60 hover:bg-brand-primary hover:text-white text-xs font-semibold rounded-lg transition-colors border border-border/80"
+                    >
+                      Inspect
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="border-b border-border/80 text-brand-text/60 bg-muted/20">

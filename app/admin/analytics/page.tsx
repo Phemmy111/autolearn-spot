@@ -171,56 +171,99 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
                   Question Difficulty Breakdown
                 </h2>
               </div>
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-brand-border bg-[var(--card)] brightness-95">
-                    <th className="px-6 py-4 text-left font-mono text-xs uppercase tracking-wider text-brand-text/60">Q#</th>
-                    <th className="px-6 py-4 text-left font-mono text-xs uppercase tracking-wider text-brand-text/60">Question Preview</th>
-                    <th className="px-6 py-4 text-left font-mono text-xs uppercase tracking-wider text-brand-text/60">Difficulty</th>
-                    <th className="px-6 py-4 text-right font-mono text-xs uppercase tracking-wider text-brand-text/60">Correct Rate</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {analyticsData.questionStats.map((q: any, i: number) => {
-                    let diffClass = 'text-amber-400 bg-amber-400/10' // Moderate
-                    let icon = <Target className="h-4 w-4" />
-                    if (q.difficulty === 'Easiest') {
-                      diffClass = 'text-emerald-400 bg-emerald-400/10'
-                      icon = <TrendingUp className="h-4 w-4" />
-                    } else if (q.difficulty === 'Most Difficult') {
-                      diffClass = 'text-red-400 bg-red-400/10'
-                      icon = <TrendingDown className="h-4 w-4" />
-                    }
+              {/* Mobile Cards */}
+              <div className="md:hidden divide-y divide-brand-border">
+                {analyticsData.questionStats.map((q: any, i: number) => {
+                  let diffClass = 'text-amber-400 bg-amber-400/10'
+                  let icon = <Target className="h-4 w-4" />
+                  if (q.difficulty === 'Easiest') {
+                    diffClass = 'text-emerald-400 bg-emerald-400/10'
+                    icon = <TrendingUp className="h-4 w-4" />
+                  } else if (q.difficulty === 'Most Difficult') {
+                    diffClass = 'text-red-400 bg-red-400/10'
+                    icon = <TrendingDown className="h-4 w-4" />
+                  }
 
-                    return (
-                      <tr key={q.id} className="border-b border-brand-border hover:bg-brand-bg transition-colors">
-                        <td className="px-6 py-4 font-mono text-sm text-brand-text/70">
-                          {i + 1}
-                        </td>
-                        <td className="px-6 py-4">
-                          <p className="font-mono text-sm text-brand-text line-clamp-1 max-w-md">
-                            {q.question_text}
-                          </p>
-                        </td>
-                        <td className="px-6 py-4">
-                          <div className={`inline-flex items-center gap-2 px-3 py-1 rounded font-mono text-xs font-bold ${diffClass}`}>
-                            {icon}
-                            {q.difficulty}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 text-right">
+                  return (
+                    <div key={q.id} className="p-4 space-y-2.5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <span className="font-mono text-xs text-brand-text/60 shrink-0 pt-0.5">Q{i + 1}</span>
+                          <p className="font-mono text-sm text-brand-text break-words">{q.question_text}</p>
+                        </div>
+                        <div className="text-right shrink-0">
                           <p className="font-mono text-sm font-bold text-brand-text">
                             {Math.round(q.successRate)}%
                           </p>
-                          <p className="font-mono text-xs text-brand-text/60">
-                            {q.correctCount} / {analyticsData.totalStudents} students
+                          <p className="font-mono text-[11px] text-brand-text/60">
+                            {q.correctCount} / {analyticsData.totalStudents}
                           </p>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
+                        </div>
+                      </div>
+                      <div>
+                        <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded font-mono text-xs font-bold ${diffClass}`}>
+                          {icon}
+                          {q.difficulty}
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-brand-border bg-[var(--card)] brightness-95">
+                      <th className="px-6 py-4 text-left font-mono text-xs uppercase tracking-wider text-brand-text/60">Q#</th>
+                      <th className="px-6 py-4 text-left font-mono text-xs uppercase tracking-wider text-brand-text/60">Question Preview</th>
+                      <th className="px-6 py-4 text-left font-mono text-xs uppercase tracking-wider text-brand-text/60">Difficulty</th>
+                      <th className="px-6 py-4 text-right font-mono text-xs uppercase tracking-wider text-brand-text/60">Correct Rate</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {analyticsData.questionStats.map((q: any, i: number) => {
+                      let diffClass = 'text-amber-400 bg-amber-400/10' // Moderate
+                      let icon = <Target className="h-4 w-4" />
+                      if (q.difficulty === 'Easiest') {
+                        diffClass = 'text-emerald-400 bg-emerald-400/10'
+                        icon = <TrendingUp className="h-4 w-4" />
+                      } else if (q.difficulty === 'Most Difficult') {
+                        diffClass = 'text-red-400 bg-red-400/10'
+                        icon = <TrendingDown className="h-4 w-4" />
+                      }
+
+                      return (
+                        <tr key={q.id} className="border-b border-brand-border hover:bg-brand-bg transition-colors">
+                          <td className="px-6 py-4 font-mono text-sm text-brand-text/70">
+                            {i + 1}
+                          </td>
+                          <td className="px-6 py-4">
+                            <p className="font-mono text-sm text-brand-text line-clamp-1 max-w-md">
+                              {q.question_text}
+                            </p>
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className={`inline-flex items-center gap-2 px-3 py-1 rounded font-mono text-xs font-bold ${diffClass}`}>
+                              {icon}
+                              {q.difficulty}
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 text-right">
+                            <p className="font-mono text-sm font-bold text-brand-text">
+                              {Math.round(q.successRate)}%
+                            </p>
+                            <p className="font-mono text-xs text-brand-text/60">
+                              {q.correctCount} / {analyticsData.totalStudents} students
+                            </p>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         )}

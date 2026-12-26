@@ -140,69 +140,118 @@ export default function AdminNotificationsPage() {
         </div>
 
         <div className="rounded-xl border border-brand-border bg-[var(--card)] brightness-95 overflow-hidden">
-          <table className="w-full text-left font-mono text-sm">
-            <thead className="bg-brand-bg text-brand-text/70">
-              <tr>
-                <th className="p-4 font-normal">Notification</th>
-                <th className="p-4 font-normal hidden md:table-cell">Target</th>
-                <th className="p-4 font-normal hidden sm:table-cell">Recipients</th>
-                <th className="p-4 font-normal hidden lg:table-cell">Delivery</th>
-                <th className="p-4 font-normal">Created</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#1f2229]">
-              {loading ? (
+          {/* Mobile Card View */}
+          <div className="md:hidden divide-y divide-[#1f2229] font-mono">
+            {loading ? (
+              <div className="p-8 text-center text-sm text-brand-text/70">Loading...</div>
+            ) : filteredNotifications.length === 0 ? (
+              <div className="p-8 text-center text-sm text-brand-text/70">No notifications found.</div>
+            ) : (
+              filteredNotifications.map((notif) => (
+                <div key={notif.id} className="p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="font-bold text-sm text-brand-text flex items-center gap-2 flex-wrap">
+                      {notif.title}
+                      {notif.priority === 'urgent' && (
+                        <span className="bg-red-500 text-black text-[10px] px-1.5 py-0.5 rounded uppercase">Urgent</span>
+                      )}
+                    </span>
+                    <span className="text-[10px] text-brand-text/70 shrink-0">
+                      {new Date(notif.created_at).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <p className="text-xs text-brand-text/70 break-words">{notif.message}</p>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+                    <span className="text-[10px] text-[#10b981] uppercase">{notif.category}</span>
+                    <span className="text-brand-text capitalize">Target: {notif.target_type}</span>
+                    <span className="flex items-center gap-1 text-brand-text">
+                      <Users className="h-3 w-3 text-brand-text/70" />
+                      {notif.recipient_count}
+                    </span>
+                    <span className="flex items-center gap-1 text-brand-text" title="In-App Sent">
+                      <Bell className="h-3 w-3 text-[#10b981]" />
+                      {notif.delivery_summary?.in_app_sent || 0}
+                    </span>
+                    <span className="flex items-center gap-1 text-brand-text" title="Emails Sent">
+                      <Mail className="h-3 w-3 text-purple-400" />
+                      {notif.delivery_summary?.email_sent || 0}
+                    </span>
+                  </div>
+                  {notif.target_id && (
+                    <div className="text-[10px] text-brand-text/60 break-all">ID: {notif.target_id}</div>
+                  )}
+                  <div className="text-[10px] text-brand-text/60">By: {notif.created_by}</div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Table View */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-left font-mono text-sm">
+              <thead className="bg-brand-bg text-brand-text/70">
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-brand-text/70">Loading...</td>
+                  <th className="p-4 font-normal">Notification</th>
+                  <th className="p-4 font-normal hidden md:table-cell">Target</th>
+                  <th className="p-4 font-normal hidden sm:table-cell">Recipients</th>
+                  <th className="p-4 font-normal hidden lg:table-cell">Delivery</th>
+                  <th className="p-4 font-normal">Created</th>
                 </tr>
-              ) : filteredNotifications.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="p-8 text-center text-brand-text/70">No notifications found.</td>
-                </tr>
-              ) : (
-                filteredNotifications.map((notif) => (
-                  <tr key={notif.id} className="hover:bg-brand-bg transition-colors">
-                    <td className="p-4">
-                      <div className="flex flex-col">
-                        <span className="font-bold text-brand-text mb-1 flex items-center gap-2">
-                          {notif.title}
-                          {notif.priority === 'urgent' && <span className="bg-red-500 text-black text-[10px] px-1.5 py-0.5 rounded uppercase">Urgent</span>}
-                        </span>
-                        <span className="text-xs text-brand-text/70 truncate max-w-xs">{notif.message}</span>
-                        <span className="text-[10px] text-[#10b981] uppercase mt-1">{notif.category}</span>
-                      </div>
-                    </td>
-                    <td className="p-4 hidden md:table-cell">
-                      <span className="text-brand-text capitalize">{notif.target_type}</span>
-                      {notif.target_id && <div className="text-[10px] text-brand-text/60 mt-1 truncate max-w-[150px]">{notif.target_id}</div>}
-                    </td>
-                    <td className="p-4 hidden sm:table-cell">
-                      <div className="flex items-center gap-1 text-brand-text">
-                        <Users className="h-3 w-3 text-brand-text/70" />
-                        {notif.recipient_count}
-                      </div>
-                    </td>
-                    <td className="p-4 hidden lg:table-cell">
-                      <div className="flex gap-3 text-xs">
-                        <div className="flex items-center gap-1 text-brand-text" title="In-App Sent">
-                          <Bell className="h-3 w-3 text-[#10b981]" />
-                          {notif.delivery_summary?.in_app_sent || 0}
-                        </div>
-                        <div className="flex items-center gap-1 text-brand-text" title="Emails Sent">
-                          <Mail className="h-3 w-3 text-purple-400" />
-                          {notif.delivery_summary?.email_sent || 0}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="p-4 text-xs text-brand-text/70">
-                      <div>{new Date(notif.created_at).toLocaleDateString()}</div>
-                      <div className="text-[10px] text-brand-text/60 mt-1">{notif.created_by}</div>
-                    </td>
+              </thead>
+              <tbody className="divide-y divide-[#1f2229]">
+                {loading ? (
+                  <tr>
+                    <td colSpan={5} className="p-8 text-center text-brand-text/70">Loading...</td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : filteredNotifications.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="p-8 text-center text-brand-text/70">No notifications found.</td>
+                  </tr>
+                ) : (
+                  filteredNotifications.map((notif) => (
+                    <tr key={notif.id} className="hover:bg-brand-bg transition-colors">
+                      <td className="p-4">
+                        <div className="flex flex-col">
+                          <span className="font-bold text-brand-text mb-1 flex items-center gap-2">
+                            {notif.title}
+                            {notif.priority === 'urgent' && <span className="bg-red-500 text-black text-[10px] px-1.5 py-0.5 rounded uppercase">Urgent</span>}
+                          </span>
+                          <span className="text-xs text-brand-text/70 truncate max-w-xs">{notif.message}</span>
+                          <span className="text-[10px] text-[#10b981] uppercase mt-1">{notif.category}</span>
+                        </div>
+                      </td>
+                      <td className="p-4 hidden md:table-cell">
+                        <span className="text-brand-text capitalize">{notif.target_type}</span>
+                        {notif.target_id && <div className="text-[10px] text-brand-text/60 mt-1 truncate max-w-[150px]">{notif.target_id}</div>}
+                      </td>
+                      <td className="p-4 hidden sm:table-cell">
+                        <div className="flex items-center gap-1 text-brand-text">
+                          <Users className="h-3 w-3 text-brand-text/70" />
+                          {notif.recipient_count}
+                        </div>
+                      </td>
+                      <td className="p-4 hidden lg:table-cell">
+                        <div className="flex gap-3 text-xs">
+                          <div className="flex items-center gap-1 text-brand-text" title="In-App Sent">
+                            <Bell className="h-3 w-3 text-[#10b981]" />
+                            {notif.delivery_summary?.in_app_sent || 0}
+                          </div>
+                          <div className="flex items-center gap-1 text-brand-text" title="Emails Sent">
+                            <Mail className="h-3 w-3 text-purple-400" />
+                            {notif.delivery_summary?.email_sent || 0}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="p-4 text-xs text-brand-text/70">
+                        <div>{new Date(notif.created_at).toLocaleDateString()}</div>
+                        <div className="text-[10px] text-brand-text/60 mt-1">{notif.created_by}</div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 

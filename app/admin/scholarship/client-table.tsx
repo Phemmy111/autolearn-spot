@@ -135,65 +135,114 @@ export function ScholarshipClientTable({ initialData, isSuperAdmin }: { initialD
         </div>
       </div>
 
-      <div className="bg-[var(--card)] brightness-95 border border-brand-border overflow-x-auto">
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="border-b border-brand-border bg-brand-bg">
-              <th className="p-4 font-mono text-xs font-bold uppercase text-brand-text/70">Reference</th>
-              <th className="p-4 font-mono text-xs font-bold uppercase text-brand-text/70">Applicant</th>
-              <th className="p-4 font-mono text-xs font-bold uppercase text-brand-text/70">Experience</th>
-              <th className="p-4 font-mono text-xs font-bold uppercase text-brand-text/70">Status</th>
-              <th className="p-4 font-mono text-xs font-bold uppercase text-brand-text/70">Payment</th>
-              <th className="p-4 font-mono text-xs font-bold uppercase text-brand-text/70">Applied Date</th>
-              <th className="p-4 font-mono text-xs font-bold uppercase text-brand-text/70 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredData.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="p-8 text-center text-brand-text/70 font-mono text-sm">
-                  No applications found matching your criteria.
-                </td>
+      <div className="bg-[var(--card)] brightness-95 border border-brand-border">
+        {/* Mobile Card View */}
+        <div className="md:hidden divide-y divide-brand-border">
+          {filteredData.length === 0 ? (
+            <div className="p-8 text-center text-brand-text/70 font-mono text-sm">
+              No applications found matching your criteria.
+            </div>
+          ) : (
+            filteredData.map((app) => (
+              <div key={app.id} className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-mono text-xs text-[#10b981] font-bold">{app.reference_number}</div>
+                    <div className="font-bold text-brand-text truncate">{app.full_name}</div>
+                    <div className="text-xs text-brand-text/70 break-all">{app.email}</div>
+                  </div>
+                  <button
+                    onClick={() => openModal(app)}
+                    className="inline-flex items-center justify-center p-2 border border-[#3b494b] text-brand-text/70 hover:text-[#10b981] hover:border-[#10b981] transition-colors shrink-0"
+                    title="View & Edit"
+                  >
+                    <Eye className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className={`inline-block px-2 py-1 text-xs font-bold border rounded-full ${getStatusColor(app.status)}`}>
+                    {app.status}
+                  </span>
+                  <span className={`inline-block px-2 py-1 text-xs font-bold border rounded-full ${getPaymentStatusColor(app.payment_status || 'Waiting')}`}>
+                    {app.payment_status || 'Waiting'}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-brand-text/70">
+                  <div>
+                    AI: <span className="text-brand-text">{app.ai_experience}</span>
+                    {' · '}
+                    Auto: <span className="text-brand-text">{app.automation_experience}</span>
+                  </div>
+                  <div>{new Date(app.created_at).toLocaleDateString()}</div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table View */}
+        <div className="hidden md:block overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-brand-border bg-brand-bg">
+                <th className="p-4 font-mono text-xs font-bold uppercase text-brand-text/70">Reference</th>
+                <th className="p-4 font-mono text-xs font-bold uppercase text-brand-text/70">Applicant</th>
+                <th className="p-4 font-mono text-xs font-bold uppercase text-brand-text/70">Experience</th>
+                <th className="p-4 font-mono text-xs font-bold uppercase text-brand-text/70">Status</th>
+                <th className="p-4 font-mono text-xs font-bold uppercase text-brand-text/70">Payment</th>
+                <th className="p-4 font-mono text-xs font-bold uppercase text-brand-text/70">Applied Date</th>
+                <th className="p-4 font-mono text-xs font-bold uppercase text-brand-text/70 text-right">Actions</th>
               </tr>
-            ) : (
-              filteredData.map((app) => (
-                <tr key={app.id} className="border-b border-brand-border hover:bg-brand-bg transition-colors">
-                  <td className="p-4 font-mono text-sm text-[#10b981] font-bold">{app.reference_number}</td>
-                  <td className="p-4">
-                    <div className="font-bold text-brand-text">{app.full_name}</div>
-                    <div className="text-xs text-brand-text/70">{app.email}</div>
-                  </td>
-                  <td className="p-4">
-                    <div className="text-xs text-brand-text/70">AI: <span className="text-brand-text">{app.ai_experience}</span></div>
-                    <div className="text-xs text-brand-text/70">Auto: <span className="text-brand-text">{app.automation_experience}</span></div>
-                  </td>
-                  <td className="p-4">
-                    <span className={`inline-block px-2 py-1 text-xs font-bold border rounded-full ${getStatusColor(app.status)}`}>
-                      {app.status}
-                    </span>
-                  </td>
-                  <td className="p-4">
-                    <span className={`inline-block px-2 py-1 text-xs font-bold border rounded-full ${getPaymentStatusColor(app.payment_status || 'Waiting')}`}>
-                      {app.payment_status || 'Waiting'}
-                    </span>
-                  </td>
-                  <td className="p-4 text-sm text-brand-text/70">
-                    {new Date(app.created_at).toLocaleDateString()}
-                  </td>
-                  <td className="p-4 text-right">
-                    <button
-                      onClick={() => openModal(app)}
-                      className="inline-flex items-center justify-center p-2 border border-[#3b494b] text-brand-text/70 hover:text-[#10b981] hover:border-[#10b981] transition-colors"
-                      title="View & Edit"
-                    >
-                      <Eye className="w-4 h-4" />
-                    </button>
+            </thead>
+            <tbody>
+              {filteredData.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="p-8 text-center text-brand-text/70 font-mono text-sm">
+                    No applications found matching your criteria.
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : (
+                filteredData.map((app) => (
+                  <tr key={app.id} className="border-b border-brand-border hover:bg-brand-bg transition-colors">
+                    <td className="p-4 font-mono text-sm text-[#10b981] font-bold">{app.reference_number}</td>
+                    <td className="p-4">
+                      <div className="font-bold text-brand-text">{app.full_name}</div>
+                      <div className="text-xs text-brand-text/70">{app.email}</div>
+                    </td>
+                    <td className="p-4">
+                      <div className="text-xs text-brand-text/70">AI: <span className="text-brand-text">{app.ai_experience}</span></div>
+                      <div className="text-xs text-brand-text/70">Auto: <span className="text-brand-text">{app.automation_experience}</span></div>
+                    </td>
+                    <td className="p-4">
+                      <span className={`inline-block px-2 py-1 text-xs font-bold border rounded-full ${getStatusColor(app.status)}`}>
+                        {app.status}
+                      </span>
+                    </td>
+                    <td className="p-4">
+                      <span className={`inline-block px-2 py-1 text-xs font-bold border rounded-full ${getPaymentStatusColor(app.payment_status || 'Waiting')}`}>
+                        {app.payment_status || 'Waiting'}
+                      </span>
+                    </td>
+                    <td className="p-4 text-sm text-brand-text/70">
+                      {new Date(app.created_at).toLocaleDateString()}
+                    </td>
+                    <td className="p-4 text-right">
+                      <button
+                        onClick={() => openModal(app)}
+                        className="inline-flex items-center justify-center p-2 border border-[#3b494b] text-brand-text/70 hover:text-[#10b981] hover:border-[#10b981] transition-colors"
+                        title="View & Edit"
+                      >
+                        <Eye className="w-4 h-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Application Details Modal */}

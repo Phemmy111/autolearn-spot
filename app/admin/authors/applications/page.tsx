@@ -148,8 +148,84 @@ export default function AdminApplicationsPage() {
             </div>
           </div>
 
+          {/* Mobile Card Layout */}
+          <div className="md:hidden divide-y divide-gray-100">
+            {applications.length === 0 ? (
+              <div className="px-6 py-12 text-center">
+                <div className="flex flex-col items-center justify-center">
+                  <FileText className="h-12 w-12 text-gray-300 mb-4" />
+                  <p className="text-brand-text/60 font-medium">
+                    {loading ? 'Loading applications...' : 'No author applications found'}
+                  </p>
+                  <p className="text-gray-400 text-sm mt-1">Applications will appear here when people apply to become authors</p>
+                </div>
+              </div>
+            ) : (
+              applications.map((app) => (
+                <div
+                  key={app.id}
+                  onClick={() => router.push(`/admin/authors/applications/${app.id}`)}
+                  className="p-4 space-y-3 cursor-pointer hover:bg-brand-bg/50 transition-colors"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="h-10 w-10 rounded-full bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center flex-shrink-0 border border-indigo-200 shadow-sm text-indigo-700 font-bold text-sm">
+                        {app.avatar}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-bold text-brand-text truncate">{app.name}</div>
+                        <div className="text-xs font-medium text-brand-text/60 truncate">{app.email}</div>
+                      </div>
+                    </div>
+                    <div className="shrink-0">
+                      {app.status === 'Approved' && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-100">
+                          <CheckCircle2 className="h-3 w-3" /> Approved
+                        </span>
+                      )}
+                      {app.status === 'Pending Review' && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-100">
+                          <Clock className="h-3 w-3" /> Pending
+                        </span>
+                      )}
+                      {app.status === 'Rejected' && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-50 text-red-700 border border-red-100">
+                          <XCircle className="h-3 w-3" /> Rejected
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="text-xs">
+                    <span className="font-bold text-gray-700">{app.expertise}</span>
+                    <span className="text-brand-text/60 ml-2">{app.experience}</span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <div className="flex items-center gap-3 text-xs text-brand-text/70">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[var(--card)] brightness-95 rounded-md border border-brand-border font-bold">
+                        <FileText className="h-3.5 w-3.5" />
+                        {app.documents}
+                      </span>
+                      <span className="font-medium">{app.date}</span>
+                    </div>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        router.push(`/admin/authors/applications/${app.id}`);
+                      }}
+                      className="px-4 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 font-bold text-xs rounded-lg transition-colors border border-blue-100"
+                    >
+                      Review
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
           {/* Table */}
-          <div className="overflow-x-auto">
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-brand-bg/80 border-b border-brand-border">

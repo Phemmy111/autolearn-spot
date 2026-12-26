@@ -176,7 +176,91 @@ export default function AdminUsersPage() {
         )}
 
         <div className="border border-brand-border bg-[var(--card)] brightness-95 rounded-xl overflow-hidden">
-          <div className="overflow-x-auto">
+          {/* Mobile Card Layout */}
+          <div className="md:hidden divide-y divide-[#1f2229]">
+            {admins.length === 0 ? (
+              <div className="p-8 text-center font-mono text-xs text-brand-text/60">
+                No admin users found.
+              </div>
+            ) : (
+              admins.map((admin) => (
+                <div key={admin.id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      {admin.role === 'super_admin' && (
+                        <Crown className="h-4 w-4 text-yellow-400 shrink-0" />
+                      )}
+                      <span className="font-mono text-sm text-brand-text truncate">{admin.email}</span>
+                    </div>
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono font-medium shrink-0 ${
+                      admin.is_active
+                        ? 'bg-emerald-400/10 text-emerald-400 border border-emerald-400/50'
+                        : 'bg-red-400/10 text-red-400 border border-red-400/50'
+                    }`}>
+                      {admin.is_active ? (
+                        <>
+                          <UserCheck className="h-3 w-3" />
+                          Active
+                        </>
+                      ) : (
+                        <>
+                          <UserX className="h-3 w-3" />
+                          Inactive
+                        </>
+                      )}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono font-medium ${
+                        admin.role === 'super_admin'
+                          ? 'bg-yellow-400/10 text-yellow-400 border border-yellow-400/50'
+                          : 'bg-brand-bg/10 text-[#10b981] border border-[#10b981]/30'
+                      }`}>
+                        {admin.role === 'super_admin' ? (
+                          <>
+                            <Crown className="h-3 w-3" />
+                            Super Admin
+                          </>
+                        ) : (
+                          <>
+                            <Shield className="h-3 w-3" />
+                            Admin
+                          </>
+                        )}
+                      </span>
+                      <span className="font-mono text-[11px] text-brand-text/60">
+                        {new Date(admin.created_at).toLocaleDateString()}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => handleToggleActive(admin.id, admin.is_active)}
+                        className="p-2 rounded hover:bg-brand-bg transition-colors"
+                        title={admin.is_active ? 'Deactivate' : 'Activate'}
+                      >
+                        {admin.is_active ? (
+                          <UserX className="h-4 w-4 text-yellow-400" />
+                        ) : (
+                          <UserCheck className="h-4 w-4 text-emerald-400" />
+                        )}
+                      </button>
+                      <button
+                        onClick={() => handleDeleteAdmin(admin.id)}
+                        className="p-2 rounded hover:bg-brand-bg transition-colors"
+                        title="Delete"
+                      >
+                        <Trash2 className="h-4 w-4 text-red-400" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full">
               <thead className="bg-brand-bg">
                 <tr>

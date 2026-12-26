@@ -161,50 +161,31 @@ export default function OrdersTableClient({ initialOrders }: { initialOrders: Or
         </div>
       )}
 
-      <div className="bg-[var(--card)] brightness-95 rounded-2xl p-6 shadow-sm border border-gray-100 overflow-x-auto">
+      <div className="bg-[var(--card)] brightness-95 rounded-2xl p-4 sm:p-6 shadow-sm border border-gray-100">
         {orders.length > 0 ? (
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-gray-200 text-gray-500 text-xs uppercase tracking-wider">
-                <th className="p-4 font-semibold">Order</th>
-                <th className="p-4 font-semibold">Customer</th>
-                <th className="p-4 font-semibold">Amount</th>
-                <th className="p-4 font-semibold">Status</th>
-                <th className="p-4 font-semibold">Date</th>
-                <th className="p-4 font-semibold text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 text-sm">
+          <>
+            {/* Mobile Cards */}
+            <div className="md:hidden divide-y divide-slate-100">
               {orders.map((item) => {
                 const isPaid = item.status === 'PAID';
                 const hasFollowup = sentFollowups[item.id];
                 return (
-                  <tr key={item.id} className="hover:bg-gray-50/50 transition-colors">
-                    <td className="p-4">
-                      <div className="flex items-center gap-3">
-                        <div className={`h-10 w-10 rounded-full flex items-center justify-center shrink-0 ${isPaid ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
-                          <ShoppingCart className="h-5 w-5" />
+                  <div key={item.id} className="py-4 first:pt-1 last:pb-1 space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-3 min-w-0">
+                        <div className={`h-9 w-9 rounded-full flex items-center justify-center shrink-0 ${isPaid ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
+                          <ShoppingCart className="h-4 w-4" />
                         </div>
-                        <div>
-                          <div className="font-semibold text-gray-900 font-mono text-xs">{item.order_ref}</div>
+                        <div className="min-w-0">
+                          <div className="font-semibold text-gray-900 font-mono text-xs break-all">{item.order_ref}</div>
                           {item.provider_ref && (
-                            <div className="text-xs text-gray-400 font-mono">Paystack: {item.provider_ref}</div>
+                            <div className="text-[11px] text-gray-400 font-mono break-all">Paystack: {item.provider_ref}</div>
                           )}
                         </div>
                       </div>
-                    </td>
-                    <td className="p-4">
-                      <div className="font-medium text-gray-900">{item.customer_name || 'Guest / Unset'}</div>
-                      <div className="text-xs text-gray-500">{item.customer_email || 'No email provided'}</div>
-                    </td>
-                    <td className="p-4 font-bold text-gray-900">
-                      {item.currency === 'NGN' || !item.currency ? '₦' : '$'}
-                      {(item.total || 0).toLocaleString()}
-                    </td>
-                    <td className="p-4">
-                      <div className="flex flex-col gap-1 items-start">
+                      <div className="flex flex-col items-end gap-1 shrink-0">
                         <span
-                          className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                             isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
                           }`}
                         >
@@ -216,60 +197,185 @@ export default function OrdersTableClient({ initialOrders }: { initialOrders: Or
                           </span>
                         )}
                       </div>
-                    </td>
-                    <td className="p-4 text-gray-500 text-xs">
-                      {new Date(item.created_at).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </td>
-                    <td className="p-4 text-right">
-                      <div className="inline-flex items-center justify-end gap-2">
-                        {/* If pending: provide Follow-up button */}
-                        {!isPaid && item.customer_email && (
-                          <button
-                            onClick={() => handleSendFollowup(item, hasFollowup)}
-                            disabled={followupLoadingId === item.id}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                              hasFollowup
-                                ? 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100'
-                                : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300 shadow-sm'
-                            }`}
-                            title={hasFollowup ? 'Resend follow-up email' : 'Send abandoned checkout recovery email'}
-                          >
-                            <Mail className={`h-3.5 w-3.5 ${followupLoadingId === item.id ? 'animate-bounce' : ''}`} />
-                            {followupLoadingId === item.id
-                              ? 'Sending...'
-                              : hasFollowup
-                              ? 'Resend Follow-up'
-                              : 'Send Follow-up'}
-                          </button>
-                        )}
+                    </div>
 
-                        {/* Verify & Sync / Resend Button */}
-                        <button
-                          onClick={() => handleResync(item)}
-                          disabled={syncingId === item.id}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                            isPaid
-                              ? 'bg-white hover:bg-gray-50 text-gray-700 border-gray-200'
-                              : 'bg-indigo-600 hover:bg-indigo-700 text-white border-transparent shadow-sm'
-                          }`}
-                          title={isPaid ? 'Re-verify with Paystack & Resend Emails' : 'Verify payment with Paystack & Fulfill'}
-                        >
-                          <RefreshCw className={`h-3.5 w-3.5 ${syncingId === item.id ? 'animate-spin' : ''}`} />
-                          {syncingId === item.id ? 'Verifying...' : isPaid ? 'Resend Receipt' : 'Verify & Sync'}
-                        </button>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="col-span-2 min-w-0">
+                        <div className="font-medium text-gray-900">{item.customer_name || 'Guest / Unset'}</div>
+                        <div className="text-gray-500 break-all">{item.customer_email || 'No email provided'}</div>
                       </div>
-                    </td>
-                  </tr>
+                      <div>
+                        <span className="text-gray-400 block text-[11px]">Amount</span>
+                        <span className="font-bold text-gray-900">
+                          {item.currency === 'NGN' || !item.currency ? '₦' : '$'}
+                          {(item.total || 0).toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-gray-400 block text-[11px]">Date</span>
+                        <span className="text-gray-600">
+                          {new Date(item.created_at).toLocaleDateString('en-US', {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {!isPaid && item.customer_email && (
+                        <button
+                          onClick={() => handleSendFollowup(item, hasFollowup)}
+                          disabled={followupLoadingId === item.id}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                            hasFollowup
+                              ? 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100'
+                              : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300 shadow-sm'
+                          }`}
+                          title={hasFollowup ? 'Resend follow-up email' : 'Send abandoned checkout recovery email'}
+                        >
+                          <Mail className={`h-3.5 w-3.5 ${followupLoadingId === item.id ? 'animate-bounce' : ''}`} />
+                          {followupLoadingId === item.id
+                            ? 'Sending...'
+                            : hasFollowup
+                            ? 'Resend Follow-up'
+                            : 'Send Follow-up'}
+                        </button>
+                      )}
+
+                      <button
+                        onClick={() => handleResync(item)}
+                        disabled={syncingId === item.id}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                          isPaid
+                            ? 'bg-white hover:bg-gray-50 text-gray-700 border-gray-200'
+                            : 'bg-indigo-600 hover:bg-indigo-700 text-white border-transparent shadow-sm'
+                        }`}
+                        title={isPaid ? 'Re-verify with Paystack & Resend Emails' : 'Verify payment with Paystack & Fulfill'}
+                      >
+                        <RefreshCw className={`h-3.5 w-3.5 ${syncingId === item.id ? 'animate-spin' : ''}`} />
+                        {syncingId === item.id ? 'Verifying...' : isPaid ? 'Resend Receipt' : 'Verify & Sync'}
+                      </button>
+                    </div>
+                  </div>
                 );
               })}
-            </tbody>
-          </table>
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-gray-200 text-gray-500 text-xs uppercase tracking-wider">
+                    <th className="p-4 font-semibold">Order</th>
+                    <th className="p-4 font-semibold">Customer</th>
+                    <th className="p-4 font-semibold">Amount</th>
+                    <th className="p-4 font-semibold">Status</th>
+                    <th className="p-4 font-semibold">Date</th>
+                    <th className="p-4 font-semibold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 text-sm">
+                  {orders.map((item) => {
+                    const isPaid = item.status === 'PAID';
+                    const hasFollowup = sentFollowups[item.id];
+                    return (
+                      <tr key={item.id} className="hover:bg-gray-50/50 transition-colors">
+                        <td className="p-4">
+                          <div className="flex items-center gap-3">
+                            <div className={`h-10 w-10 rounded-full flex items-center justify-center shrink-0 ${isPaid ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
+                              <ShoppingCart className="h-5 w-5" />
+                            </div>
+                            <div>
+                              <div className="font-semibold text-gray-900 font-mono text-xs">{item.order_ref}</div>
+                              {item.provider_ref && (
+                                <div className="text-xs text-gray-400 font-mono">Paystack: {item.provider_ref}</div>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="p-4">
+                          <div className="font-medium text-gray-900">{item.customer_name || 'Guest / Unset'}</div>
+                          <div className="text-xs text-gray-500">{item.customer_email || 'No email provided'}</div>
+                        </td>
+                        <td className="p-4 font-bold text-gray-900">
+                          {item.currency === 'NGN' || !item.currency ? '₦' : '$'}
+                          {(item.total || 0).toLocaleString()}
+                        </td>
+                        <td className="p-4">
+                          <div className="flex flex-col gap-1 items-start">
+                            <span
+                              className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${
+                                isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                              }`}
+                            >
+                              {item.status || 'PENDING'}
+                            </span>
+                            {hasFollowup && (
+                              <span className="inline-flex items-center text-[10px] text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
+                                Follow-up Sent
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="p-4 text-gray-500 text-xs">
+                          {new Date(item.created_at).toLocaleDateString('en-US', {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </td>
+                        <td className="p-4 text-right">
+                          <div className="inline-flex items-center justify-end gap-2">
+                            {/* If pending: provide Follow-up button */}
+                            {!isPaid && item.customer_email && (
+                              <button
+                                onClick={() => handleSendFollowup(item, hasFollowup)}
+                                disabled={followupLoadingId === item.id}
+                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                                  hasFollowup
+                                    ? 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100'
+                                    : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300 shadow-sm'
+                                }`}
+                                title={hasFollowup ? 'Resend follow-up email' : 'Send abandoned checkout recovery email'}
+                              >
+                                <Mail className={`h-3.5 w-3.5 ${followupLoadingId === item.id ? 'animate-bounce' : ''}`} />
+                                {followupLoadingId === item.id
+                                  ? 'Sending...'
+                                  : hasFollowup
+                                  ? 'Resend Follow-up'
+                                  : 'Send Follow-up'}
+                              </button>
+                            )}
+
+                            {/* Verify & Sync / Resend Button */}
+                            <button
+                              onClick={() => handleResync(item)}
+                              disabled={syncingId === item.id}
+                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                                isPaid
+                                  ? 'bg-white hover:bg-gray-50 text-gray-700 border-gray-200'
+                                  : 'bg-indigo-600 hover:bg-indigo-700 text-white border-transparent shadow-sm'
+                              }`}
+                              title={isPaid ? 'Re-verify with Paystack & Resend Emails' : 'Verify payment with Paystack & Fulfill'}
+                            >
+                              <RefreshCw className={`h-3.5 w-3.5 ${syncingId === item.id ? 'animate-spin' : ''}`} />
+                              {syncingId === item.id ? 'Verifying...' : isPaid ? 'Resend Receipt' : 'Verify & Sync'}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         ) : (
           <p className="text-gray-500 text-center py-8">No orders found.</p>
         )}

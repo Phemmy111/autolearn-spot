@@ -241,47 +241,86 @@ export default async function AdminPage() {
         {(!recentEnrollments || recentEnrollments.length === 0) ? (
           <p className="text-xs text-brand-text/60 italic py-4 text-center">No student enrollments recorded yet.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-brand-border text-brand-text/60 font-semibold uppercase tracking-wider">
-                  <th className="pb-3 px-3">Student ID</th>
-                  <th className="pb-3 px-3">Course Title</th>
-                  <th className="pb-3 px-3">Status</th>
-                  <th className="pb-3 px-3 text-right">Enrolled Date</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-brand-border/60">
-                {recentEnrollments.map((e) => (
-                  <tr key={e.id} className="hover:bg-brand-bg/40 transition-colors">
-                    <td className="py-3 px-3 font-mono font-medium text-brand-text">
-                      {e.clerk_user_id ? `${e.clerk_user_id.slice(0, 16)}...` : 'Student'}
-                    </td>
-                    <td className="py-3 px-3 font-semibold text-brand-text">
-                      {prodMap.get(e.learning_product_id) || 'AI Automation with n8n'}
-                    </td>
-                    <td className="py-3 px-3">
-                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide ${
-                        e.status === 'active'
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                          : 'bg-amber-50 text-amber-700 border border-amber-200'
-                      }`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${e.status === 'active' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-                        {e.status?.replace('_', ' ') || 'active'}
-                      </span>
-                    </td>
-                    <td className="py-3 px-3 text-right text-brand-text/60">
+          <>
+            {/* Mobile Cards */}
+            <div className="md:hidden divide-y divide-brand-border/60">
+              {recentEnrollments.map((e) => (
+                <div key={e.id} className="py-3.5 space-y-2 text-xs">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-brand-text break-words">
+                        {prodMap.get(e.learning_product_id) || 'AI Automation with n8n'}
+                      </p>
+                      <p className="font-mono text-[11px] text-brand-text/70 mt-0.5 break-all">
+                        {e.clerk_user_id ? `${e.clerk_user_id.slice(0, 16)}...` : 'Student'}
+                      </p>
+                    </div>
+                    <span className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide ${
+                      e.status === 'active'
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        : 'bg-amber-50 text-amber-700 border border-amber-200'
+                    }`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${e.status === 'active' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                      {e.status?.replace('_', ' ') || 'active'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] text-brand-text/60">
+                    <span>Enrolled</span>
+                    <span>
                       {new Date(e.created_at).toLocaleDateString('en-NG', {
                         month: 'short',
                         day: 'numeric',
                         year: 'numeric'
                       })}
-                    </td>
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-brand-border text-brand-text/60 font-semibold uppercase tracking-wider">
+                    <th className="pb-3 px-3">Student ID</th>
+                    <th className="pb-3 px-3">Course Title</th>
+                    <th className="pb-3 px-3">Status</th>
+                    <th className="pb-3 px-3 text-right">Enrolled Date</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-brand-border/60">
+                  {recentEnrollments.map((e) => (
+                    <tr key={e.id} className="hover:bg-brand-bg/40 transition-colors">
+                      <td className="py-3 px-3 font-mono font-medium text-brand-text">
+                        {e.clerk_user_id ? `${e.clerk_user_id.slice(0, 16)}...` : 'Student'}
+                      </td>
+                      <td className="py-3 px-3 font-semibold text-brand-text">
+                        {prodMap.get(e.learning_product_id) || 'AI Automation with n8n'}
+                      </td>
+                      <td className="py-3 px-3">
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide ${
+                          e.status === 'active'
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : 'bg-amber-50 text-amber-700 border border-amber-200'
+                        }`}>
+                          <span className={`w-1.5 h-1.5 rounded-full ${e.status === 'active' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                          {e.status?.replace('_', ' ') || 'active'}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 text-right text-brand-text/60">
+                        {new Date(e.created_at).toLocaleDateString('en-NG', {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric'
+                        })}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
 

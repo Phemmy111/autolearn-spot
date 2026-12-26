@@ -205,96 +205,177 @@ export default function VideoDebugClient({ lessons }: { lessons: LessonManifest[
       )}
 
       {/* Lesson Table */}
-      <div className="overflow-x-auto border border-brand-border">
-        <table className="w-full text-left">
-          <thead>
-            <tr className="border-b border-brand-border bg-[var(--card)] brightness-95">
-              <th className="px-4 py-3 font-mono text-[10px] uppercase tracking-widest text-brand-text/70">Lesson</th>
-              <th className="px-4 py-3 font-mono text-[10px] uppercase tracking-widest text-brand-text/70">Provider</th>
-              <th className="px-4 py-3 font-mono text-[10px] uppercase tracking-widest text-brand-text/70">Video ID</th>
-              <th className="px-4 py-3 font-mono text-[10px] uppercase tracking-widest text-brand-text/70">Thumbnail</th>
-              <th className="px-4 py-3 font-mono text-[10px] uppercase tracking-widest text-brand-text/70">Playback</th>
-              <th className="px-4 py-3 font-mono text-[10px] uppercase tracking-widest text-brand-text/70">Notes</th>
-              <th className="px-4 py-3 font-mono text-[10px] uppercase tracking-widest text-brand-text/70">Preview</th>
-            </tr>
-          </thead>
-          <tbody>
-            {lessons.map((lesson, i) => {
-              const val = validations[lesson.id]
-              const { provider, videoId } = getActiveProvider(lesson, v2Enabled)
-              const thumbUrl = buildThumbnailUrl(lesson, v2Enabled)
+      <div className="border border-brand-border">
+        {/* Mobile Card View */}
+        <div className="md:hidden divide-y divide-brand-border">
+          {lessons.map((lesson) => {
+            const val = validations[lesson.id]
+            const { provider, videoId } = getActiveProvider(lesson, v2Enabled)
 
-              return (
-                <tr
-                  key={lesson.id}
-                  className={`border-b border-brand-border transition-colors hover:bg-[var(--card)] brightness-95 ${i % 2 === 0 ? 'bg-brand-bg' : 'bg-brand-bg'}`}
-                >
-                  <td className="px-4 py-3">
+            return (
+              <div key={lesson.id} className="p-4 bg-brand-bg space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
                     <div className="font-mono text-xs text-brand-text/70">W{lesson.week}</div>
-                    <div className="max-w-[200px] truncate font-mono text-sm font-semibold text-brand-text">
+                    <div className="font-mono text-sm font-semibold text-brand-text break-words">
                       {lesson.title}
                     </div>
-                    <div className="font-mono text-[10px] text-brand-text/60">{lesson.id}</div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <ProviderBadge provider={val?.activeProvider ?? provider} />
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className="font-mono text-xs text-brand-text/70">
-                      {val?.activeVideoId ?? videoId ?? '—'}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
+                    <div className="font-mono text-[10px] text-brand-text/60 break-all">{lesson.id}</div>
+                  </div>
+                  <ProviderBadge provider={val?.activeProvider ?? provider} />
+                </div>
+
+                <div className="text-xs font-mono text-brand-text/70 break-all">
+                  <span className="text-brand-text/50">Video ID: </span>
+                  {val?.activeVideoId ?? videoId ?? '—'}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-4">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-mono text-[10px] uppercase text-brand-text/50">Thumb:</span>
                     {val ? (
-                      <div className="flex flex-col gap-1.5">
-                        <StatusBadge status={val.thumbnailStatus} />
-                        {val.thumbnailUrl && val.thumbnailStatus !== 'idle' && (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={val.thumbnailUrl}
-                            alt="thumb"
-                            className="h-10 w-16 rounded border border-[#3b494b] object-cover"
-                            onError={(e) => {
-                              const img = e.currentTarget
-                              if (val.thumbnailUrl.includes('maxresdefault')) {
-                                const fallback = val.thumbnailUrl.replace('maxresdefault', 'hqdefault')
-                                img.src = fallback
-                                migrationLog.thumbnailFallback(lesson.id, val.thumbnailUrl, fallback)
-                              }
-                            }}
-                          />
-                        )}
-                      </div>
+                      <StatusBadge status={val.thumbnailStatus} />
                     ) : (
                       <StatusBadge status="idle" label="—" />
                     )}
-                  </td>
-                  <td className="px-4 py-3">
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-mono text-[10px] uppercase text-brand-text/50">Playback:</span>
                     <StatusBadge status={val?.playbackStatus ?? 'idle'} />
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className="font-mono text-xs text-brand-text/70">
-                      {val?.notes || '—'}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    {videoId ? (
-                      <button
-                        onClick={() => setPreviewLesson(lesson)}
-                        className="flex items-center gap-1.5 border border-[#3b494b] px-3 py-1.5 font-mono text-xs font-semibold uppercase text-[#10b981] transition-all hover:border-[#10b981] hover:bg-brand-bg/10"
-                      >
-                        <Play className="h-3 w-3" />
-                        Test
-                      </button>
-                    ) : (
-                      <span className="font-mono text-xs text-brand-text/60">No video</span>
-                    )}
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+                  </div>
+                </div>
+
+                {val?.thumbnailUrl && val.thumbnailStatus !== 'idle' && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={val.thumbnailUrl}
+                    alt="thumb"
+                    className="h-14 w-24 rounded border border-[#3b494b] object-cover"
+                    onError={(e) => {
+                      const img = e.currentTarget
+                      if (val.thumbnailUrl.includes('maxresdefault')) {
+                        const fallback = val.thumbnailUrl.replace('maxresdefault', 'hqdefault')
+                        img.src = fallback
+                        migrationLog.thumbnailFallback(lesson.id, val.thumbnailUrl, fallback)
+                      }
+                    }}
+                  />
+                )}
+
+                {val?.notes && (
+                  <p className="font-mono text-xs text-brand-text/70">{val.notes}</p>
+                )}
+
+                <div>
+                  {videoId ? (
+                    <button
+                      onClick={() => setPreviewLesson(lesson)}
+                      className="flex w-full items-center justify-center gap-1.5 border border-[#3b494b] px-3 py-2 font-mono text-xs font-semibold uppercase text-[#10b981] transition-all hover:border-[#10b981] hover:bg-brand-bg/10"
+                    >
+                      <Play className="h-3 w-3" />
+                      Test
+                    </button>
+                  ) : (
+                    <span className="font-mono text-xs text-brand-text/60">No video</span>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+
+        {/* Desktop Table View */}
+        <div className="hidden md:block overflow-x-auto">
+          <table className="w-full text-left">
+            <thead>
+              <tr className="border-b border-brand-border bg-[var(--card)] brightness-95">
+                <th className="px-4 py-3 font-mono text-[10px] uppercase tracking-widest text-brand-text/70">Lesson</th>
+                <th className="px-4 py-3 font-mono text-[10px] uppercase tracking-widest text-brand-text/70">Provider</th>
+                <th className="px-4 py-3 font-mono text-[10px] uppercase tracking-widest text-brand-text/70">Video ID</th>
+                <th className="px-4 py-3 font-mono text-[10px] uppercase tracking-widest text-brand-text/70">Thumbnail</th>
+                <th className="px-4 py-3 font-mono text-[10px] uppercase tracking-widest text-brand-text/70">Playback</th>
+                <th className="px-4 py-3 font-mono text-[10px] uppercase tracking-widest text-brand-text/70">Notes</th>
+                <th className="px-4 py-3 font-mono text-[10px] uppercase tracking-widest text-brand-text/70">Preview</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lessons.map((lesson, i) => {
+                const val = validations[lesson.id]
+                const { provider, videoId } = getActiveProvider(lesson, v2Enabled)
+                const thumbUrl = buildThumbnailUrl(lesson, v2Enabled)
+
+                return (
+                  <tr
+                    key={lesson.id}
+                    className={`border-b border-brand-border transition-colors hover:bg-[var(--card)] brightness-95 ${i % 2 === 0 ? 'bg-brand-bg' : 'bg-brand-bg'}`}
+                  >
+                    <td className="px-4 py-3">
+                      <div className="font-mono text-xs text-brand-text/70">W{lesson.week}</div>
+                      <div className="max-w-[200px] truncate font-mono text-sm font-semibold text-brand-text">
+                        {lesson.title}
+                      </div>
+                      <div className="font-mono text-[10px] text-brand-text/60">{lesson.id}</div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <ProviderBadge provider={val?.activeProvider ?? provider} />
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="font-mono text-xs text-brand-text/70">
+                        {val?.activeVideoId ?? videoId ?? '—'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      {val ? (
+                        <div className="flex flex-col gap-1.5">
+                          <StatusBadge status={val.thumbnailStatus} />
+                          {val.thumbnailUrl && val.thumbnailStatus !== 'idle' && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={val.thumbnailUrl}
+                              alt="thumb"
+                              className="h-10 w-16 rounded border border-[#3b494b] object-cover"
+                              onError={(e) => {
+                                const img = e.currentTarget
+                                if (val.thumbnailUrl.includes('maxresdefault')) {
+                                  const fallback = val.thumbnailUrl.replace('maxresdefault', 'hqdefault')
+                                  img.src = fallback
+                                  migrationLog.thumbnailFallback(lesson.id, val.thumbnailUrl, fallback)
+                                }
+                              }}
+                            />
+                          )}
+                        </div>
+                      ) : (
+                        <StatusBadge status="idle" label="—" />
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusBadge status={val?.playbackStatus ?? 'idle'} />
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="font-mono text-xs text-brand-text/70">
+                        {val?.notes || '—'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      {videoId ? (
+                        <button
+                          onClick={() => setPreviewLesson(lesson)}
+                          className="flex items-center gap-1.5 border border-[#3b494b] px-3 py-1.5 font-mono text-xs font-semibold uppercase text-[#10b981] transition-all hover:border-[#10b981] hover:bg-brand-bg/10"
+                        >
+                          <Play className="h-3 w-3" />
+                          Test
+                        </button>
+                      ) : (
+                        <span className="font-mono text-xs text-brand-text/60">No video</span>
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Playback Preview Modal */}

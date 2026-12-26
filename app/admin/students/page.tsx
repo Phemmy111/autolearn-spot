@@ -388,8 +388,119 @@ export default function AdminStudentsPage() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+          <>
+            {/* Mobile Card Layout */}
+            <div className="md:hidden divide-y divide-brand-border/40">
+              {filteredStudents.map(student => {
+                const isDeactivated = student.status === 'deactivated';
+                const isActive = student.status === 'active';
+                const isPending = actionLoading === student.id;
+
+                return (
+                  <div key={student.id} className="p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className={`h-9 w-9 rounded-full flex items-center justify-center font-bold text-xs uppercase shrink-0 ${
+                          isDeactivated
+                            ? 'bg-rose-500/10 text-rose-400 border border-rose-500/30'
+                            : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
+                        }`}>
+                          {student.name ? student.name.slice(0, 2) : 'ST'}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-bold text-brand-text text-sm truncate">
+                            {student.name}
+                          </div>
+                          <div className="text-[11px] text-brand-text/60 truncate">
+                            {student.email}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="shrink-0">
+                        {student.is_lifetime ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                            <InfinityIcon className="w-3 h-3" />
+                            Lifetime
+                          </span>
+                        ) : isDeactivated ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/10 text-rose-400 border border-rose-500/30">
+                            <UserX className="w-3 h-3" />
+                            Deactivated
+                          </span>
+                        ) : student.status === 'expired' ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/30">
+                            <Clock className="w-3 h-3" />
+                            Expired
+                          </span>
+                        ) : isActive ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                            <CheckCircle2 className="w-3 h-3" />
+                            {student.days_left !== null && student.days_left !== undefined ? `${student.days_left}d left` : 'Active'}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/10 text-sky-400 border border-sky-500/30 capitalize">
+                            <Clock className="w-3 h-3" />
+                            {student.status.replace('_', ' ')}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 text-xs text-brand-text/80">
+                      <BookOpen className="w-3.5 h-3.5 text-brand-text/50 shrink-0" />
+                      <span className="font-medium truncate">{student.course}</span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-xs bg-brand-bg/50 rounded-xl p-2.5 border border-brand-border/40">
+                      <div>
+                        <span className="text-[10px] text-brand-text/50 uppercase font-semibold block">Amount</span>
+                        <span className="font-semibold text-brand-text">₦{Number(student.amount || 0).toLocaleString()}</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-brand-text/50 uppercase font-semibold block">Enrolled</span>
+                        <span className="text-brand-text/70">
+                          {student.date !== 'N/A' ? new Date(student.date).toLocaleDateString() : 'N/A'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <button
+                        onClick={() => setExtendTarget(student)}
+                        disabled={isPending}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-[11px] bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 transition-all disabled:opacity-50"
+                      >
+                        <CalendarPlus className="w-3.5 h-3.5" />
+                        <span>Extend</span>
+                      </button>
+                      <button
+                        onClick={() => handleToggleStatus(student)}
+                        disabled={isPending}
+                        className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-[11px] transition-all disabled:opacity-50 ${
+                          isDeactivated
+                            ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                            : 'bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white border border-slate-700'
+                        }`}
+                      >
+                        <Power className="w-3 h-3" />
+                        <span>{isPending ? 'Processing...' : isDeactivated ? 'Reactivate' : 'Deactivate'}</span>
+                      </button>
+                      <button
+                        onClick={() => setDeleteTarget(student)}
+                        disabled={isPending}
+                        className="p-1.5 rounded-xl text-rose-400 hover:bg-rose-500/10 border border-rose-500/20 transition-all disabled:opacity-50"
+                        aria-label="Remove Student"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-brand-border/60 text-brand-text/60 bg-brand-bg/50">
                   <th className="p-4 font-bold uppercase tracking-wider text-[11px]">Student</th>
@@ -539,6 +650,7 @@ export default function AdminStudentsPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

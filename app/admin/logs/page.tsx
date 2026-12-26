@@ -232,7 +232,52 @@ export default function AuditLogsPage() {
       
       {/* Logs Table */}
       <div className="bg-[var(--card)] brightness-95 border border-brand-border rounded-lg overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile Card View */}
+        <div className="md:hidden divide-y divide-[#1f2229]">
+          {loading ? (
+            <div className="px-4 py-8 text-center text-brand-text/70">Loading...</div>
+          ) : logs.length === 0 ? (
+            <div className="px-4 py-8 text-center text-brand-text/70">No logs found</div>
+          ) : (
+            logs.map((log) => (
+              <div key={log.id} className="p-4 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <span className={`px-2 py-1 rounded text-xs ${getEventTypeBadge(log.event_type)}`}>
+                    {log.event_type}
+                  </span>
+                  <span className={`text-xs font-medium capitalize ${getStatusColor(log.status)}`}>
+                    {log.status}
+                  </span>
+                </div>
+                <div className="text-sm font-medium text-brand-text">{log.event_action}</div>
+                {log.description && (
+                  <p className="text-sm text-brand-text/80 break-words">{log.description}</p>
+                )}
+                <div className="flex flex-col gap-1 text-xs text-brand-text/70 pt-1">
+                  <div>
+                    <span className="text-brand-text/50">User: </span>
+                    <span className="break-all">{log.user_email || '-'}</span>
+                  </div>
+                  {log.resource_type && (
+                    <div>
+                      <span className="text-brand-text/50">Resource: </span>
+                      <span>{log.resource_type}</span>
+                      {(log.resource_reference || log.resource_id) && (
+                        <span className="text-brand-text/60"> ({log.resource_reference || log.resource_id})</span>
+                      )}
+                    </div>
+                  )}
+                  <div className="text-brand-text/60">
+                    {new Date(log.created_at).toLocaleString()}
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table View */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full">
             <thead className="bg-brand-bg">
               <tr>

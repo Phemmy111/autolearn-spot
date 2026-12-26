@@ -260,7 +260,57 @@ export default function AdminGrowthCenter() {
 
       {!loading && activeTab === 'applications' && (
         <div className="bg-brand-bg border border-brand-border rounded-2xl overflow-hidden">
-          <table className="w-full text-left text-sm">
+          {/* Mobile Card Layout */}
+          <div className="md:hidden divide-y divide-[#1f2229]">
+            {applications.map(app => (
+              <div key={app.id} className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-medium text-brand-text text-sm truncate">{app.full_name}</p>
+                    <p className="text-brand-text/70 text-xs truncate">{app.occupation}</p>
+                  </div>
+                  <span className={`px-2 py-0.5 rounded text-[11px] font-medium shrink-0 ${
+                    app.status === 'approved' ? 'bg-green-500/10 text-green-400' :
+                    app.status === 'rejected' ? 'bg-red-500/10 text-red-400' :
+                    app.status === 'under_review' ? 'bg-blue-500/10 text-blue-400' :
+                    app.status === 'need_more_info' ? 'bg-yellow-500/10 text-yellow-400' :
+                    'bg-gray-500/10 text-gray-400'
+                  }`}>
+                    {app.status.replace('_', ' ').toUpperCase()}
+                  </span>
+                </div>
+                <div className="text-xs space-y-0.5">
+                  <p className="text-brand-text truncate">{app.email}</p>
+                  <p className="text-brand-text/70">{app.phone} · {app.state}</p>
+                </div>
+                {app.status === 'pending' && (
+                  <div className="flex flex-wrap gap-2 pt-1 text-xs">
+                    <button
+                      onClick={() => handleApplicationAction(app.id, 'approve')}
+                      className="flex-1 px-3 py-1.5 bg-green-500/10 text-green-400 rounded hover:bg-green-500/20 transition-colors"
+                    >
+                      Approve
+                    </button>
+                    <button
+                      onClick={() => handleApplicationAction(app.id, 'request_info')}
+                      className="flex-1 px-3 py-1.5 bg-yellow-500/10 text-yellow-400 rounded hover:bg-yellow-500/20 transition-colors"
+                    >
+                      Request Info
+                    </button>
+                    <button
+                      onClick={() => handleApplicationAction(app.id, 'reject')}
+                      className="flex-1 px-3 py-1.5 bg-red-500/10 text-red-400 rounded hover:bg-red-500/20 transition-colors"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-left text-sm">
             <thead className="bg-brand-bg/50 border-b border-brand-border">
               <tr>
                 <th className="px-6 py-4 font-medium text-brand-text/70">Applicant</th>
@@ -321,6 +371,7 @@ export default function AdminGrowthCenter() {
               ))}
             </tbody>
           </table>
+          </div>
           {applications.length === 0 && (
             <div className="p-8 text-center text-brand-text/70">No applications found</div>
           )}
@@ -329,7 +380,43 @@ export default function AdminGrowthCenter() {
 
       {!loading && activeTab === 'partners' && (
         <div className="bg-brand-bg border border-brand-border rounded-2xl overflow-hidden">
-          <table className="w-full text-left text-sm">
+          {/* Mobile Card Layout */}
+          <div className="md:hidden divide-y divide-[#1f2229]">
+            {partners.map(partner => (
+              <div key={partner.id} className="p-4 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-medium text-brand-text text-sm truncate">{partner.full_name}</p>
+                    <p className="text-brand-text/70 text-xs truncate">{partner.email}</p>
+                  </div>
+                  <span className={`px-2 py-0.5 rounded text-[11px] font-medium shrink-0 ${
+                    partner.status === 'active' ? 'bg-green-500/10 text-green-400' :
+                    partner.status === 'suspended' ? 'bg-yellow-500/10 text-yellow-400' :
+                    'bg-red-500/10 text-red-400'
+                  }`}>
+                    {partner.status}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className={`px-2 py-0.5 rounded font-medium ${
+                    partner.partner_type === 'student' ? 'bg-blue-500/10 text-blue-400' :
+                    partner.partner_type === 'community' ? 'bg-purple-500/10 text-purple-400' :
+                    'bg-pink-500/10 text-pink-400'
+                  }`}>
+                    {partner.partner_type}
+                  </span>
+                  <span className="font-medium">Commission: ₦{partner.commission_rate.toLocaleString()}</span>
+                </div>
+                <div className="text-xs flex items-center justify-between bg-[var(--card)]/10 rounded-lg px-3 py-2">
+                  <span className="text-brand-text">₦{partner.available_earnings.toLocaleString()} available</span>
+                  <span className="text-brand-text/70">₦{partner.lifetime_earnings.toLocaleString()} lifetime</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-left text-sm">
             <thead className="bg-brand-bg/50 border-b border-brand-border">
               <tr>
                 <th className="px-6 py-4 font-medium text-brand-text/70">Partner</th>
@@ -373,6 +460,7 @@ export default function AdminGrowthCenter() {
               ))}
             </tbody>
           </table>
+          </div>
           {partners.length === 0 && (
             <div className="p-8 text-center text-brand-text/70">No partners found</div>
           )}
@@ -381,7 +469,50 @@ export default function AdminGrowthCenter() {
 
       {!loading && activeTab === 'withdrawals' && (
         <div className="bg-brand-bg border border-brand-border rounded-2xl overflow-hidden">
-          <table className="w-full text-left text-sm">
+          {/* Mobile Card Layout */}
+          <div className="md:hidden divide-y divide-[#1f2229]">
+            {withdrawals.map(withdrawal => (
+              <div key={withdrawal.id} className="p-4 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-bold text-brand-text text-sm">₦{withdrawal.amount.toLocaleString()}</p>
+                    <p className="text-brand-text/70 text-xs truncate">{withdrawal.user_id} · {withdrawal.user_type}</p>
+                  </div>
+                  <span className={`px-2 py-0.5 rounded text-[11px] font-medium shrink-0 ${
+                    withdrawal.status === 'paid' ? 'bg-green-500/10 text-green-400' :
+                    withdrawal.status === 'approved' ? 'bg-blue-500/10 text-blue-400' :
+                    withdrawal.status === 'pending' ? 'bg-yellow-500/10 text-yellow-400' :
+                    'bg-red-500/10 text-red-400'
+                  }`}>
+                    {withdrawal.status}
+                  </span>
+                </div>
+                <div className="text-xs">
+                  <p className="text-brand-text">{withdrawal.bank_name}</p>
+                  <p className="text-brand-text/70">{withdrawal.account_number}</p>
+                </div>
+                {withdrawal.status === 'pending' && (
+                  <div className="flex gap-2 pt-1 text-xs">
+                    <button
+                      onClick={() => handleWithdrawalAction(withdrawal.id, 'approve')}
+                      className="flex-1 px-3 py-1.5 bg-green-500/10 text-green-400 rounded hover:bg-green-500/20 transition-colors"
+                    >
+                      Approve
+                    </button>
+                    <button
+                      onClick={() => handleWithdrawalAction(withdrawal.id, 'reject')}
+                      className="flex-1 px-3 py-1.5 bg-red-500/10 text-red-400 rounded hover:bg-red-500/20 transition-colors"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-left text-sm">
             <thead className="bg-brand-bg/50 border-b border-brand-border">
               <tr>
                 <th className="px-6 py-4 font-medium text-brand-text/70">Partner</th>
@@ -435,6 +566,7 @@ export default function AdminGrowthCenter() {
               ))}
             </tbody>
           </table>
+          </div>
           {withdrawals.length === 0 && (
             <div className="p-8 text-center text-brand-text/70">No withdrawals found</div>
           )}
@@ -443,7 +575,57 @@ export default function AdminGrowthCenter() {
 
       {!loading && activeTab === 'fraud' && (
         <div className="bg-brand-bg border border-brand-border rounded-2xl overflow-hidden">
-          <table className="w-full text-left text-sm">
+          {/* Mobile Card Layout */}
+          <div className="md:hidden divide-y divide-[#1f2229]">
+            {fraudAlerts.map(alert => (
+              <div key={alert.id} className="p-4 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-[var(--card)] brightness-95/5">
+                      {alert.type.replace(/_/g, ' ')}
+                    </span>
+                    <span className={`px-2 py-0.5 rounded text-[11px] font-medium ${
+                      alert.severity === 'high' ? 'bg-red-500/10 text-red-400' :
+                      alert.severity === 'medium' ? 'bg-yellow-500/10 text-yellow-400' :
+                      'bg-blue-500/10 text-blue-400'
+                    }`}>
+                      {alert.severity}
+                    </span>
+                  </div>
+                  <span className={`px-2 py-0.5 rounded text-[11px] font-medium ${
+                    alert.status === 'open' ? 'bg-red-500/10 text-red-400' :
+                    alert.status === 'investigating' ? 'bg-yellow-500/10 text-yellow-400' :
+                    alert.status === 'resolved' ? 'bg-green-500/10 text-green-400' :
+                    'bg-gray-500/10 text-gray-400'
+                  }`}>
+                    {alert.status}
+                  </span>
+                </div>
+                <p className="text-xs text-brand-text/70">{alert.description}</p>
+                {alert.status === 'open' || alert.status === 'investigating' ? (
+                  <div className="flex gap-2 pt-1 text-xs">
+                    <button
+                      onClick={() => handleFraudAction(alert.id, 'resolve')}
+                      className="flex-1 px-3 py-1.5 bg-green-500/10 text-green-400 rounded hover:bg-green-500/20 transition-colors"
+                    >
+                      Resolve
+                    </button>
+                    <button
+                      onClick={() => handleFraudAction(alert.id, 'dismiss')}
+                      className="flex-1 px-3 py-1.5 bg-gray-500/10 text-gray-400 rounded hover:bg-gray-500/20 transition-colors"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                ) : (
+                  <span className="text-brand-text/70 text-xs block">Closed</span>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-left text-sm">
             <thead className="bg-brand-bg/50 border-b border-brand-border">
               <tr>
                 <th className="px-6 py-4 font-medium text-brand-text/70">Type</th>
@@ -505,6 +687,7 @@ export default function AdminGrowthCenter() {
               ))}
             </tbody>
           </table>
+          </div>
           {fraudAlerts.length === 0 && (
             <div className="p-8 text-center text-brand-text/70">No fraud alerts found</div>
           )}
