@@ -1196,7 +1196,104 @@ export default function AdminPartnersPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Applications Mobile Cards */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {displayedApplications.length === 0 ? (
+              <div className="px-4 py-12 text-center text-slate-400">
+                <CheckCircle className="h-8 w-8 mx-auto text-emerald-400 mb-2" />
+                <p className="font-semibold text-slate-700">No applications match this filter</p>
+                <p className="text-xs text-slate-400 mt-1">Select &quot;All&quot; to inspect all candidate dossiers.</p>
+              </div>
+            ) : (
+              displayedApplications.map((app) => (
+                <div key={app.id || app.email} className="p-4 space-y-2.5 bg-white">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white font-black text-xs flex items-center justify-center shrink-0">
+                        {(app.full_name || app.name || 'P')[0]}
+                      </div>
+                      <div className="min-w-0">
+                        <p
+                          onClick={() => handleOpenAppModal(app)}
+                          className="font-bold text-sm text-slate-900 truncate cursor-pointer hover:text-emerald-700"
+                        >
+                          {app.full_name || app.name}
+                        </p>
+                        <p className="text-xs text-slate-500 truncate">{app.occupation || 'Affiliate Marketer'}</p>
+                      </div>
+                    </div>
+                    <span
+                      className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                        (app.status || '').toLowerCase() === 'active'
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : (app.status || '').toLowerCase() === 'pending'
+                          ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                          : 'bg-rose-50 text-rose-700 border border-rose-200'
+                      }`}
+                    >
+                      {app.status || 'active'}
+                    </span>
+                  </div>
+
+                  <div className="text-xs space-y-1 bg-slate-50 rounded-lg p-2.5 border border-slate-100">
+                    <p className="text-slate-800 font-medium break-all">{app.email}</p>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-500">
+                      <span className="flex items-center gap-1">
+                        <MapPin className="h-3 w-3 text-slate-400" /> {app.state || 'Lagos'}
+                      </span>
+                      {(app.whatsapp || app.phone) && (
+                        <a
+                          href={`https://wa.me/${(app.whatsapp || app.phone || '').replace(/[^0-9]/g, '')}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-emerald-600 font-medium"
+                        >
+                          <MessageCircle className="h-3 w-3" />
+                          <span>{app.whatsapp || app.phone}</span>
+                        </a>
+                      )}
+                      <span>
+                        {app.applied_at || app.created_at
+                          ? new Date(app.applied_at || app.created_at!).toLocaleDateString()
+                          : 'N/A'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <p className="text-xs text-slate-600 line-clamp-2">
+                    {app.promotion_method || 'Social media and direct student networks'}
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <button
+                      onClick={() => handleOpenAppModal(app)}
+                      className="flex-1 min-w-[110px] px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5"
+                    >
+                      <Eye className="h-3.5 w-3.5" /> View Form
+                    </button>
+                    {(app.status || '').toLowerCase() === 'pending' && (
+                      <>
+                        <button
+                          onClick={() => handleProcessApplication(app.id, 'approve')}
+                          className="flex-1 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold"
+                        >
+                          Approve
+                        </button>
+                        <button
+                          onClick={() => handleProcessApplication(app.id, 'reject')}
+                          className="flex-1 px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-xs font-bold"
+                        >
+                          Reject
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-sm divide-y divide-slate-200">
               <thead className="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider font-semibold">
                 <tr>
@@ -1345,7 +1442,81 @@ export default function AdminPartnersPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Withdrawals Mobile Cards */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {withdrawals.length === 0 ? (
+              <div className="px-4 py-12 text-center text-slate-400">
+                <DollarSign className="h-8 w-8 mx-auto text-slate-300 mb-2" />
+                <p className="font-semibold text-slate-700">No withdrawal requests</p>
+                <p className="text-xs text-slate-400 mt-1">No partner payouts are currently pending.</p>
+              </div>
+            ) : (
+              withdrawals.map((w) => {
+                const isPending = w.status?.toLowerCase() === 'pending';
+                return (
+                  <div key={w.id} className="p-4 space-y-2.5 bg-white">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-sm text-slate-900 truncate">
+                          {w.partners?.full_name || 'Partner'}
+                        </p>
+                        <p className="text-xs text-slate-500 break-all">{w.partners?.email}</p>
+                      </div>
+                      <span
+                        className={`shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-semibold capitalize border ${
+                          isPending
+                            ? 'bg-amber-50 text-amber-700 border-amber-200'
+                            : w.status === 'paid' || w.status === 'approved'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-rose-50 text-rose-700 border-rose-200'
+                        }`}
+                      >
+                        {w.status}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 rounded-lg p-2.5 border border-slate-100">
+                      <div>
+                        <span className="block text-[10px] uppercase text-slate-400 font-semibold">Amount</span>
+                        <span className="font-black text-slate-900 text-sm">₦{(Number(w.amount) || 0).toLocaleString()}</span>
+                      </div>
+                      <div>
+                        <span className="block text-[10px] uppercase text-slate-400 font-semibold">Requested</span>
+                        <span className="text-slate-600">{w.created_at ? new Date(w.created_at).toLocaleDateString() : 'N/A'}</span>
+                      </div>
+                      <div className="col-span-2 pt-1.5 border-t border-slate-200/60">
+                        <span className="block text-[10px] uppercase text-slate-400 font-semibold">Bank Details</span>
+                        <span className="font-semibold text-slate-800">{w.bank_name || 'Bank Transfer'}</span>
+                        <span className="font-mono text-slate-600 ml-1.5">{w.account_number}</span>
+                        {w.account_name && <p className="text-slate-500 text-[11px]">{w.account_name}</p>}
+                      </div>
+                    </div>
+
+                    <p className="font-mono text-[11px] text-slate-400 break-all">Ref: {w.reference}</p>
+
+                    {isPending && (
+                      <div className="flex items-center gap-2 pt-1">
+                        <button
+                          onClick={() => handleProcessWithdrawal(w.id, 'approve')}
+                          className="flex-1 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-xs"
+                        >
+                          Mark Paid
+                        </button>
+                        <button
+                          onClick={() => handleProcessWithdrawal(w.id, 'reject')}
+                          className="flex-1 px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-xs font-semibold"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-sm divide-y divide-slate-200">
               <thead className="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider font-semibold">
                 <tr>
@@ -1528,7 +1699,103 @@ export default function AdminPartnersPage() {
               </span>
             </div>
 
-            <div className="border border-slate-200 rounded-xl overflow-hidden">
+            {/* Courses Mobile Cards */}
+            <div className="md:hidden space-y-3">
+              {courses.length === 0 ? (
+                <div className="p-6 text-center text-slate-400 text-xs border border-slate-200 rounded-xl bg-white">
+                  No courses found in catalog.
+                </div>
+              ) : (
+                courses.map((course) => (
+                  <div key={course.id} className="border border-slate-200 rounded-xl p-3.5 bg-white space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-sm text-slate-900">{course.title}</p>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          {course.author?.name || 'Author'}
+                          {course.author?.email ? ` • ${course.author.email}` : ''}
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize border ${
+                          course.affiliate_enabled
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-slate-100 text-slate-600 border-slate-200'
+                        }`}
+                      >
+                        {course.affiliate_enabled ? 'Enabled' : 'Disabled'}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 text-xs bg-slate-50 rounded-lg p-2.5 border border-slate-100">
+                      <div>
+                        <span className="block text-[10px] uppercase text-slate-400 font-semibold">Price</span>
+                        <span className="font-bold text-slate-900">₦{(Number(course.price) || 0).toLocaleString()}</span>
+                      </div>
+                      <div>
+                        <span className="block text-[10px] uppercase text-slate-400 font-semibold">Rate</span>
+                        <span className="font-bold text-emerald-800">{Number(course.affiliate_commission_rate) || 20}%</span>
+                      </div>
+                      <div>
+                        <span className="block text-[10px] uppercase text-slate-400 font-semibold">Payout</span>
+                        <span className="font-extrabold text-emerald-700">₦{(Number(course.commission_payout) || 0).toLocaleString()}</span>
+                      </div>
+                    </div>
+
+                    {editingCourseId === course.id ? (
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="number"
+                          min={5}
+                          max={70}
+                          value={editingRate}
+                          onChange={(e) => setEditingRate(Number(e.target.value))}
+                          className="w-20 px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs font-bold text-slate-900"
+                        />
+                        <span className="text-xs font-bold text-slate-600">%</span>
+                        <button
+                          onClick={() => handleUpdateCourseAffiliate(course.id, course.affiliate_enabled, editingRate)}
+                          disabled={updatingCourse}
+                          className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-bold"
+                        >
+                          {updatingCourse ? '...' : 'Save'}
+                        </button>
+                        <button
+                          onClick={() => setEditingCourseId(null)}
+                          className="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg text-xs font-bold"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => {
+                            setEditingCourseId(course.id);
+                            setEditingRate(course.affiliate_commission_rate);
+                          }}
+                          className="flex-1 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+                        >
+                          Edit Rate
+                        </button>
+                        <button
+                          onClick={() => handleUpdateCourseAffiliate(course.id, !course.affiliate_enabled)}
+                          className={`flex-1 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                            course.affiliate_enabled
+                              ? 'bg-rose-50 text-rose-700 hover:bg-rose-100'
+                              : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                          }`}
+                        >
+                          {course.affiliate_enabled ? 'Disable' : 'Enable'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="hidden md:block border border-slate-200 rounded-xl overflow-x-auto">
               <table className="w-full text-left text-sm divide-y divide-slate-200">
                 <thead className="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider font-semibold">
                   <tr>
