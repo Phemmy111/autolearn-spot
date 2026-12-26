@@ -42,7 +42,9 @@ function getAssetDataUri(relativePath: string): string | null {
 }
 
 export async function GET(request: Request) {
+  let currentStep = 'init'
   try {
+    currentStep = 'auth'
     const { userId } = await auth()
 
     if (!userId) {
@@ -333,7 +335,12 @@ export async function GET(request: Request) {
       },
     })
   } catch (error) {
-    console.error('Failed to generate certificate:', error)
-    return NextResponse.json({ error: 'Internal Server Error', details: String(error) }, { status: 500 })
+    console.error('Failed to generate certificate at step:', currentStep, error)
+    return NextResponse.json({
+      error: 'Internal Server Error',
+      step: currentStep,
+      details: String(error),
+      stack: error instanceof Error ? error.stack?.split('\n').slice(0, 6) : undefined,
+    }, { status: 500 })
   }
 }
