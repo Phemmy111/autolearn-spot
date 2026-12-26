@@ -786,8 +786,162 @@ export default function AdminPartnersPage() {
             </div>
           </div>
 
-          {/* Partners Table */}
-          <div className="overflow-x-auto">
+          {/* Partners Mobile Cards */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {loading ? (
+              <div className="px-4 py-12 text-center text-slate-400">
+                <RefreshCw className="h-6 w-6 animate-spin mx-auto text-emerald-600 mb-2" />
+                Loading partners...
+              </div>
+            ) : filteredPartners.length === 0 ? (
+              <div className="px-4 py-12 text-center text-slate-400">
+                <Users className="h-8 w-8 mx-auto text-slate-300 mb-2" />
+                <p className="font-semibold text-slate-700">No partners found</p>
+                <p className="text-xs text-slate-400 mt-1">No registered partners match your search criteria.</p>
+              </div>
+            ) : (
+              filteredPartners.map((partner) => {
+                const rawName = (partner.name || partner.full_name || 'Partner').trim();
+                const initials = rawName
+                  .split(/\s+/)
+                  .filter(Boolean)
+                  .map((n) => n[0])
+                  .slice(0, 2)
+                  .join('')
+                  .toUpperCase() || 'P';
+
+                return (
+                  <div key={partner.id} className="p-4 space-y-3 bg-white">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="h-9 w-9 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center text-xs shrink-0">
+                          {initials}
+                        </div>
+                        <div className="min-w-0">
+                          <p
+                            className="font-semibold text-sm text-slate-900 truncate cursor-pointer hover:text-emerald-700"
+                            onClick={() => handleOpenDetail(partner)}
+                          >
+                            {partner.name || partner.full_name}
+                          </p>
+                          <p className="text-xs text-slate-500 break-all">{partner.email}</p>
+                          {partner.phone && (
+                            <p className="text-[11px] text-slate-400">{partner.phone}</p>
+                          )}
+                        </div>
+                      </div>
+                      <span
+                        className={`shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize border ${
+                          partner.status === 'active'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : partner.status === 'pending'
+                            ? 'bg-amber-50 text-amber-700 border-amber-200'
+                            : 'bg-rose-50 text-rose-700 border-rose-200'
+                        }`}
+                      >
+                        {partner.status}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+                      <div>
+                        <span className="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+                          Sales & Clicks
+                        </span>
+                        <span className="font-semibold text-slate-900">
+                          {partner.total_registrations || 0} sales
+                        </span>
+                        <span className="text-slate-400 ml-1">• {partner.total_clicks || 0} clicks</span>
+                      </div>
+                      <div>
+                        <span className="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+                          Available Balance
+                        </span>
+                        <span className="font-extrabold text-emerald-700">
+                          ₦{(partner.available_earnings || 0).toLocaleString()}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+                          Total Earned
+                        </span>
+                        <span className="font-medium text-slate-700">
+                          ₦{(partner.total_earnings || 0).toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="flex items-end justify-between gap-1">
+                        <div>
+                          <span className="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+                            Partner ID
+                          </span>
+                          <span className="font-mono text-[11px] font-bold text-slate-800">
+                            {partner.partner_id || 'N/A'}
+                          </span>
+                        </div>
+                        {partner.partner_id && partner.partner_id !== 'N/A' && (
+                          <button
+                            onClick={() => copyToClipboard(partner.partner_id, `pid-m-${partner.id}`)}
+                            className="text-slate-400 hover:text-slate-600 p-1"
+                            title="Copy Partner ID"
+                          >
+                            {copiedKey === `pid-m-${partner.id}` ? (
+                              <Check className="h-3.5 w-3.5 text-emerald-600" />
+                            ) : (
+                              <Copy className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        onClick={() => handleOpenSalesModal(partner)}
+                        className="flex-1 min-w-[120px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors"
+                      >
+                        <DollarSign className="h-3.5 w-3.5" />
+                        View Sales
+                      </button>
+                      <button
+                        onClick={() => openProductLinksModal(partner)}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 transition-colors"
+                      >
+                        <Globe className="h-3.5 w-3.5 text-emerald-600" />
+                        {Array.isArray(partner.promoted_products) && partner.promoted_products.length > 0
+                          ? `${partner.promoted_products.length} Links`
+                          : 'Links'}
+                      </button>
+                      <button
+                        onClick={() => handleOpenDetail(partner)}
+                        className="p-2 rounded-lg text-slate-600 bg-white hover:bg-slate-50 border border-slate-200 transition-colors"
+                        title="View Profile"
+                      >
+                        <Eye className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={() => handleToggleStatus(partner.id, partner.status)}
+                        className={`p-2 rounded-lg border transition-colors ${
+                          partner.status === 'active'
+                            ? 'text-rose-600 border-rose-200 bg-rose-50/50'
+                            : 'text-emerald-600 border-emerald-200 bg-emerald-50/50'
+                        }`}
+                        title={partner.status === 'active' ? 'Suspend Partner' : 'Activate Partner'}
+                      >
+                        {partner.status === 'active' ? (
+                          <XCircle className="h-4 w-4" />
+                        ) : (
+                          <CheckCircle className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Partners Table (Desktop) */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-sm divide-y divide-slate-200">
               <thead className="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider font-semibold">
                 <tr>
