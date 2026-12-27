@@ -26,13 +26,29 @@ function getAssetArrayBuffer(relativePath: string): ArrayBuffer | null {
   return null
 }
 
+function detectImageMime(buf: Buffer, relativePath: string): string {
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return 'image/jpeg'
+  }
+  if (buf.length >= 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
+    return 'image/png'
+  }
+  if (buf.length >= 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') {
+    return 'image/webp'
+  }
+  if (buf.length >= 4 && buf.toString('ascii', 0, 4) === 'GIF8') {
+    return 'image/gif'
+  }
+  const ext = path.extname(relativePath).toLowerCase().replace('.', '') || 'png'
+  return ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : ext === 'svg' ? 'image/svg+xml' : 'image/png'
+}
+
 function getAssetDataUri(relativePath: string): string | null {
   try {
     const fullPath = path.join(process.cwd(), 'public', relativePath.replace(/^\//, ''))
     if (fs.existsSync(fullPath)) {
       const buf = fs.readFileSync(fullPath)
-      const ext = path.extname(relativePath).toLowerCase().replace('.', '') || 'png'
-      const mime = ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : ext === 'svg' ? 'image/svg+xml' : 'image/png'
+      const mime = detectImageMime(buf, relativePath)
       return `data:${mime};base64,${buf.toString('base64')}`
     }
   } catch (err) {
