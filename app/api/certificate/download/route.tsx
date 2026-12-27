@@ -57,6 +57,33 @@ function getAssetDataUri(relativePath: string): string | null {
   return null
 }
 
+async function resolveAssetForSatori(configuredUrl?: string | null): Promise<string | null> {
+  if (!configuredUrl) return null
+  const trimmed = configuredUrl.trim()
+  if (!trimmed) return null
+  if (trimmed.startsWith('data:')) return trimmed
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    try {
+      const res = await fetch(trimmed)
+      if (!res.ok) {
+        console.warn(`Failed to fetch certificate asset (${trimmed}): HTTP ${res.status}`)
+        return null
+      }
+      const buf = Buffer.from(await res.arrayBuffer())
+      if (buf.length === 0) return null
+      const mime = detectImageMime(buf, trimmed)
+      return `data:${mime};base64,${buf.toString('base64')}`
+    } catch (err) {
+      console.warn(`Could not fetch certificate asset (${trimmed}):`, err)
+      return null
+    }
+  }
+  if (trimmed.startsWith('/')) {
+    return getAssetDataUri(trimmed)
+  }
+  return null
+}
+
 export async function GET(request: Request) {
   let currentStep = 'init'
   try {
@@ -286,18 +313,20 @@ export async function GET(request: Request) {
       playfair600Italic && { name: 'Playfair Display', data: playfair600Italic, style: 'italic' as const, weight: 600 as const },
     ].filter(Boolean) as Array<{ name: string; data: ArrayBuffer; style: 'normal' | 'italic'; weight: 400 | 500 | 600 | 700 }>
 
+    const [resolvedBg, resolvedLogo, resolvedSig] = await Promise.all([
+      resolveAssetForSatori(certSettings.certificateBackgroundUrl || customLayout?.canvas?.backgroundSrc),
+      resolveAssetForSatori(certSettings.certificateLogoUrl),
+      resolveAssetForSatori(certSettings.certificateSignatureUrl),
+    ])
+
     const bgAsset =
-      (certSettings.certificateBackgroundUrl && certSettings.certificateBackgroundUrl.startsWith('http')
-        ? certSettings.certificateBackgroundUrl
-        : null) ||
+      resolvedBg ||
       getAssetDataUri('certificate-template-parchment-clean.png') ||
       getAssetArrayBuffer('certificate-template-parchment-clean.png') ||
       'https://www.autolearnspot.com/certificate-template-parchment-clean.png'
 
     const logoAsset =
-      (certSettings.certificateLogoUrl && certSettings.certificateLogoUrl.startsWith('http')
-        ? certSettings.certificateLogoUrl
-        : null) ||
+      resolvedLogo ||
       getAssetDataUri('autolearn-brandmark-bold.png') ||
       getAssetDataUri('autolearn-brandmark.png') ||
       getAssetArrayBuffer('autolearn-brandmark-bold.png') ||
@@ -309,11 +338,10 @@ export async function GET(request: Request) {
       'https://www.autolearnspot.com/certificate-gold-seal.png'
 
     const signatureAsset =
-      certSettings.certificateSignatureUrl && certSettings.certificateSignatureUrl.startsWith('http')
-        ? certSettings.certificateSignatureUrl
-        : getAssetDataUri('signature-femi-real.png') ||
-          getAssetArrayBuffer('signature-femi-real.png') ||
-          'https://www.autolearnspot.com/signature-femi-real.png'
+      resolvedSig ||
+      getAssetDataUri('signature-femi-real.png') ||
+      getAssetArrayBuffer('signature-femi-real.png') ||
+      'https://www.autolearnspot.com/signature-femi-real.png'
 
     const qrAsset =
       getAssetDataUri('certificate-qr-sample.png') ||
