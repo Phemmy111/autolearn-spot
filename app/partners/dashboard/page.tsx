@@ -912,46 +912,65 @@ export default function PartnerDashboard() {
                             </div>
                           ))}
                         </div>
-                      ) : (
-                        /* Generic fallback when student hasn't purchased any course */
-                        <div className="space-y-2 min-w-0">
-                          <p className="text-xs text-brand-text/70 leading-relaxed">
-                            Best for sharing with peers, friends, and study groups. When anyone registers via your student referral link, you receive a direct <strong>cash reward</strong> credited straight to your available balance.
-                          </p>
-                          <div className="pt-1 min-w-0">
-                            <label className="text-[11px] font-bold uppercase tracking-wider text-brand-text/60 block mb-1">
-                              Your Direct Referral Link (Code: <span className="text-emerald-600 font-mono font-bold">{referral?.code || partner?.partner_id || 'ACTIVE'}</span>)
-                            </label>
-                            <div className="flex items-center gap-2 bg-brand-bg border border-brand-border rounded-lg p-2 min-w-0 w-full overflow-hidden">
-                              <input
-                                type="text"
-                                readOnly
-                                value={referral?.link || (typeof window !== 'undefined' ? `${window.location.origin}/enroll?ref=${referral?.code || partner?.partner_id || 'ALS0002'}` : '')}
-                                className="bg-transparent text-xs font-mono text-brand-text w-full min-w-0 truncate focus:outline-none"
-                              />
-                            </div>
+                      ) : (() => {
+                        const latestPromoteLink = affiliateLinks?.[0] || data?.activeCourseLinks?.[0];
+                        const latestPromoteUrl = latestPromoteLink?.affiliate_url || latestPromoteLink?.url || latestPromoteLink?.link || '';
+                        const latestPromoteTitle = latestPromoteLink?.product?.title || latestPromoteLink?.title || '';
+
+                        return (
+                          <div className="space-y-2 min-w-0">
+                            <p className="text-xs text-brand-text/70 leading-relaxed">
+                              Best for sharing with peers, friends, and study groups. When anyone registers via your student referral link, you receive a direct <strong>cash reward</strong> credited straight to your available balance.
+                            </p>
+                            {latestPromoteUrl ? (
+                              <>
+                                <div className="pt-1 min-w-0">
+                                  <label className="text-[11px] font-bold uppercase tracking-wider text-brand-text/60 block mb-1">
+                                    Latest Generated Course Link{latestPromoteTitle ? ` (${latestPromoteTitle})` : ''}
+                                  </label>
+                                  <div className="flex items-center gap-2 bg-brand-bg border border-brand-border rounded-lg p-2 min-w-0 w-full overflow-hidden">
+                                    <input
+                                      type="text"
+                                      readOnly
+                                      value={latestPromoteUrl}
+                                      className="bg-transparent text-xs font-mono text-brand-text w-full min-w-0 truncate focus:outline-none"
+                                    />
+                                  </div>
+                                </div>
+                                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1 w-full min-w-0">
+                                  <button
+                                    onClick={() => handleCopyCourseLink('latest-promote', latestPromoteUrl)}
+                                    className="w-full sm:flex-1 py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-xs"
+                                  >
+                                    {copiedCourseLink === 'latest-promote' ? <><Check className="w-3.5 h-3.5" /> Copied!</> : <><Copy className="w-3.5 h-3.5" /> Copy Course Link</>}
+                                  </button>
+                                  <a
+                                    href={`https://wa.me/?text=${encodeURIComponent(`Hey! Check out ${latestPromoteTitle || 'this course'} on AutoLearn Spot: ${latestPromoteUrl}`)}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="w-full sm:w-auto py-2.5 px-3 border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shrink-0"
+                                  >
+                                    <Share2 className="w-3.5 h-3.5" /> Share on WhatsApp
+                                  </a>
+                                </div>
+                              </>
+                            ) : (
+                              <div className="pt-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setActiveTab('promote')}
+                                  className="w-full py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-xs"
+                                >
+                                  <Globe className="w-3.5 h-3.5" /> Generate a Course Link in Promote Courses
+                                </button>
+                              </div>
+                            )}
+                            <p className="text-[10px] text-brand-text/40 italic text-center pt-1">
+                              💡 Purchase a course to unlock per-course commission referral links.
+                            </p>
                           </div>
-                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1 w-full min-w-0">
-                            <button
-                              onClick={handleCopyLink}
-                              className="w-full sm:flex-1 py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-xs"
-                            >
-                              {copied ? <><Check className="w-3.5 h-3.5" /> Copied!</> : <><Copy className="w-3.5 h-3.5" /> Copy Student Link</>}
-                            </button>
-                            <a
-                              href={`https://wa.me/?text=${encodeURIComponent(`Hey! I'm learning on AutoLearn Spot. Enroll with my link: ${referral?.link || (typeof window !== 'undefined' ? `${window.location.origin}/enroll?ref=${referral?.code || partner?.partner_id}` : '')}`)}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="w-full sm:w-auto py-2.5 px-3 border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shrink-0"
-                            >
-                              <Share2 className="w-3.5 h-3.5" /> Share on WhatsApp
-                            </a>
-                          </div>
-                          <p className="text-[10px] text-brand-text/40 italic text-center pt-1">
-                            💡 Purchase a course to unlock per-course commission referral links.
-                          </p>
-                        </div>
-                      )}
+                        );
+                      })()}
                     </div>
 
                     {/* CARD 2: Course Affiliate Marketing */}
