@@ -304,54 +304,33 @@ export async function GET(request: Request) {
       getAssetArrayBuffer('certificate-qr-sample.png') ||
       'https://www.autolearnspot.com/certificate-qr-sample.png'
 
-    const RENDER_SCALE = 2
     const renderCertificate = (layoutToUse: any) =>
       new ImageResponse(
         (
-          <div
-            style={{
-              width: 1200 * RENDER_SCALE,
-              height: 800 * RENDER_SCALE,
-              display: 'flex',
-              position: 'relative',
-              overflow: 'hidden',
-            }}
-          >
-            <div
-              style={{
-                width: 1200,
-                height: 800,
-                display: 'flex',
-                transform: `scale(${RENDER_SCALE})`,
-                transformOrigin: 'top left',
-              }}
-            >
-              <CertificateTemplate
-                layout={layoutToUse}
-                name={userName}
-                date={dateStr}
-                course={courseTitle}
-                certificateId={certificateCode}
-                qrData={qrData}
-                backgroundSrc={bgAsset}
-                logoSrc={logoAsset}
-                sealSrc={sealAsset}
-                signatureUrl={signatureAsset}
-                qrSrc={qrAsset}
-                title={certSettings.certificateTitle}
-                subtitle={certSettings.certificateSubtitle}
-                bodyText={certSettings.certificateBodyText}
-                founderName={certSettings.certificateFounderName}
-                signatureText={certSettings.certificateSignatureText}
-                footer={certSettings.certificateFooter || ''}
-                accentColor={accentColor}
-              />
-            </div>
-          </div>
+          <CertificateTemplate
+            layout={layoutToUse}
+            name={userName}
+            date={dateStr}
+            course={courseTitle}
+            certificateId={certificateCode}
+            qrData={qrData}
+            backgroundSrc={bgAsset}
+            logoSrc={logoAsset}
+            sealSrc={sealAsset}
+            signatureUrl={signatureAsset}
+            qrSrc={qrAsset}
+            title={certSettings.certificateTitle}
+            subtitle={certSettings.certificateSubtitle}
+            bodyText={certSettings.certificateBodyText}
+            founderName={certSettings.certificateFounderName}
+            signatureText={certSettings.certificateSignatureText}
+            footer={certSettings.certificateFooter || ''}
+            accentColor={accentColor}
+          />
         ),
         {
-          width: 1200 * RENDER_SCALE,
-          height: 800 * RENDER_SCALE,
+          width: 1200,
+          height: 800,
           fonts,
         }
       )
